@@ -88,11 +88,18 @@
   z-index: 1040;
 }
 
-// Keeps the cookie banner clear of the Ask AI button, an open panel still covers it
+// Stacks the cookie banner above the Ask AI button, aligned with its right edge
 body:has(.ask-ai:not([hidden]))
   .cookie-consent-modal
   .modal-content-wrap.right {
   margin-bottom: var(--askAiPanelBottom);
+  margin-left: var(--askAiGutter);
+  margin-right: var(--askAiGutter);
+}
+
+// The banner comes back when the panel closes
+body:has(.ask-ai.is-open) .cookie-consent-modal {
+  display: none;
 }
 
 .ask-ai-frame {
