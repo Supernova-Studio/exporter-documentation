@@ -2,6 +2,12 @@
 
 All notable changes to this exporter are mentioned here in this file.
 
+## [5.10.3] - 2026-11-06
+
+### Preview heading navigation
+
+- Include the preview banner's height when scrolling to headings, including when the banner wraps on smaller screens.
+
 ## [5.10.2] - 2026-11-25
 
 ### Shortcuts with padding but no alignment
@@ -262,5 +268,9 @@ All notable changes to this exporter are mentioned here in this file.
 - Search is now easier to modify and add additional sources of data into it, for example coming from external API when search index is built
 
 ## [1.0-1.15] - 2021 - 2022
+
+# <<<<<<< HEAD
+
+> > > > > > > master
 
 ### Initial implementation
