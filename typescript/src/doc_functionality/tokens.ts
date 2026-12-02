@@ -472,7 +472,7 @@ export function easingCurveSvg(value: EasingTokenValue): string {
   const grid = [2, 6, 10, 14].flatMap((y) => [2, 6, 10, 14].map((x) => `M${x} ${y}h0`)).join("")
   const curve = value.type === "Hold" ? "M2 14H14V2" : cubicBezierPath(value)
 
-  return `<svg class="token-preview-container-easing" viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false"><path class="dots" d="${grid}" stroke-linecap="round" vector-effect="non-scaling-stroke"/><path d="${curve}" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`
+  return `<svg class="token-preview-container-easing" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path class="dots" d="${grid}" stroke-linecap="round" vector-effect="non-scaling-stroke"/><path d="${curve}" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`
 }
 
 function cubicBezierPath({ x1, y1, x2, y2 }: Extract<EasingTokenValue, { type: "CubicBezier" }>): string {
