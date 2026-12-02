@@ -449,8 +449,7 @@ describe('easingCurveSvg', () => {
         cubicBezier({ x1: 0, y1: 0, x2: 1, y2: 1, preset: 'Linear' }),
       ),
     );
-    expect(path.startsWith('M2 14L')).toBe(true);
-    expect(path.endsWith('L14 2')).toBe(true);
+    expect(path).toBe('M2 14C2 14 14 2 14 2');
   });
 
   test('fits an overshooting Back curve inside the box', () => {
@@ -465,10 +464,7 @@ describe('easingCurveSvg', () => {
         }),
       ),
     );
-    const numbers = path.match(/-?[\d.]+/g)!.map(Number);
-    expect(path.startsWith('M2 14L')).toBe(false);
-    expect(Math.min(...numbers)).toBeGreaterThanOrEqual(2);
-    expect(Math.max(...numbers)).toBeLessThanOrEqual(14);
+    expect(path).toBe('M2 12.96C10.16 18.91 5.84 -2.91 14 3.04');
   });
 
   test('hides the curve from screen readers', () => {

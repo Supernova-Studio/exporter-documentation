@@ -476,15 +476,17 @@ export function easingCurveSvg(value: EasingTokenValue): string {
 }
 
 function cubicBezierPath({ x1, y1, x2, y2 }: Extract<EasingTokenValue, { type: "CubicBezier" }>): string {
-  const coordinateAt = (t: number, [p1, p2]: [number, number]) => 3 * (1 - t) ** 2 * t * p1 + 3 * (1 - t) * t ** 2 * p2 + t ** 3
-  const points = Array.from({ length: 65 }, (_, i) => [coordinateAt(i / 64, [x1, x2]), coordinateAt(i / 64, [y1, y2])])
+  const curveYs = Array.from({ length: 65 }, (_, i) => {
+    const t = i / 64
+    return 3 * (1 - t) ** 2 * t * y1 + 3 * (1 - t) * t ** 2 * y2 + t ** 3
+  })
 
   // Back presets overshoot 0–1, so the curve is fitted to the box instead of clipped
-  const minY = Math.min(0, ...points.map(([, y]) => y))
-  const maxY = Math.max(1, ...points.map(([, y]) => y))
+  const minY = Math.min(0, ...curveYs)
+  const maxY = Math.max(1, ...curveYs)
   const roundTo2Decimals = (n: number) => Math.round(n * 100) / 100
+  const toX = (x: number) => roundTo2Decimals(2 + x * 12)
+  const toY = (y: number) => roundTo2Decimals(14 - ((y - minY) / (maxY - minY)) * 12)
 
-  return points
-    .map(([x, y], i) => `${i === 0 ? "M" : "L"}${roundTo2Decimals(2 + x * 12)} ${roundTo2Decimals(14 - ((y - minY) / (maxY - minY)) * 12)}`)
-    .join("")
+  return `M2 ${toY(0)}C${toX(x1)} ${toY(y1)} ${toX(x2)} ${toY(y2)} 14 ${toY(1)}`
 }
