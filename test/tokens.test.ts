@@ -1,6 +1,8 @@
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 
 import {
+  easingCurveSvg,
+  easingDisplayValue,
   getFormattedColor,
   referenceBadgeTooltip,
 } from '../typescript/src/doc_functionality/tokens';
@@ -374,5 +376,80 @@ describe('fastRenderTokenStackToHtml', () => {
     ]);
     expect(html).not.toContain('reference-badge');
     expect(html).toContain('rgba(51,102,255,25.6%)');
+  });
+});
+
+const cubicBezier = (
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  preset?: string,
+): any => ({
+  type: 'CubicBezier',
+  x1,
+  y1,
+  x2,
+  y2,
+  preset,
+  referencedTokenId: null,
+});
+const hold: any = { type: 'Hold', referencedTokenId: null };
+
+const curvePath = (svg: string) =>
+  [...svg.matchAll(/<path d="([^"]+)"/g)].map((match) => match[1]).pop()!;
+
+describe('easingDisplayValue', () => {
+  test('shows Hold for a Hold value', () => {
+    expect(easingDisplayValue(hold)).toBe('Hold');
+  });
+
+  test('shows the preset label for a known preset', () => {
+    expect(
+      easingDisplayValue(cubicBezier(0.34, 1.56, 0.64, 1, 'EaseOutBack')),
+    ).toBe('Ease out back');
+  });
+
+  test('shows the preset label even when the numbers differ from that preset', () => {
+    expect(easingDisplayValue(cubicBezier(0.1, 0.2, 0.3, 0.4, 'EaseIn'))).toBe(
+      'Ease in',
+    );
+  });
+
+  test('shows cubic-bezier with up to 3 decimals when there is no preset', () => {
+    expect(
+      easingDisplayValue(cubicBezier(0.41999998688697815, 0, 0.12345, -0.5)),
+    ).toBe('cubic-bezier(0.42, 0, 0.123, -0.5)');
+  });
+
+  test('shows the numbers for a preset this exporter does not know', () => {
+    expect(easingDisplayValue(cubicBezier(0.5, 0, 0.5, 1, 'Spring'))).toBe(
+      'cubic-bezier(0.5, 0, 0.5, 1)',
+    );
+  });
+});
+
+describe('easingCurveSvg', () => {
+  test('draws Hold flat along the bottom, then a rise at the end', () => {
+    expect(curvePath(easingCurveSvg(hold))).toBe('M2 14H14V2');
+  });
+
+  test('draws Linear from the bottom-left to the top-right corner', () => {
+    const path = curvePath(easingCurveSvg(cubicBezier(0, 0, 1, 1, 'Linear')));
+    expect(path.startsWith('M2 14L')).toBe(true);
+    expect(path.endsWith('L14 2')).toBe(true);
+  });
+
+  test('fits an overshooting Back curve inside the box', () => {
+    const path = curvePath(
+      easingCurveSvg(cubicBezier(0.68, -0.6, 0.32, 1.6, 'EaseInAndOutBack')),
+    );
+    const numbers = path.match(/-?[\d.]+/g)!.map(Number);
+    expect(Math.min(...numbers)).toBeGreaterThanOrEqual(2);
+    expect(Math.max(...numbers)).toBeLessThanOrEqual(14);
+  });
+
+  test('hides the curve from screen readers', () => {
+    expect(easingCurveSvg(hold)).toContain('aria-hidden="true"');
   });
 });

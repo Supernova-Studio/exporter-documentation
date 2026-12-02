@@ -2,6 +2,12 @@
 
 All notable changes to this exporter are mentioned here in this file.
 
+## [5.11.0] - 2026-12-02
+
+### Easing tokens
+
+- Token blocks show Easing tokens with their value and a curve preview, laid out like Duration tokens. A Hold token shows a step.
+
 ## [5.10.3] - 2026-11-06
 
 ### Preview heading navigation

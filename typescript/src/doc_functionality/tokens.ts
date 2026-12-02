@@ -440,3 +440,51 @@ export function isOptionsToken(tokenType: TokenType): boolean {
 export function decimalOpacityToPercentage(token: MeasureTokenValue): string {
   return `${Math.round(token.measure * 100)}%`
 }
+
+const EASING_PRESET_LABELS: Record<string, string> = {
+  Linear: "Linear",
+  EaseIn: "Ease in",
+  EaseOut: "Ease out",
+  EaseInAndOut: "Ease in and out",
+  EaseInBack: "Ease in back",
+  EaseOutBack: "Ease out back",
+  EaseInAndOutBack: "Ease in and out back",
+}
+
+/** Easing value as the SDK's `EasingToken.displayValue` shows it by default */
+export function easingDisplayValue(value: EasingTokenValue): string {
+  if (value.type === "Hold") {
+    return "Hold"
+  }
+
+  // A preset that this exporter does not know has no label, so the numbers show instead
+  const presetLabel = value.preset ? EASING_PRESET_LABELS[value.preset] : undefined
+  if (presetLabel) {
+    return presetLabel
+  }
+
+  const numbers = [value.x1, value.y1, value.x2, value.y2].map((n) => Math.round(n * 1000) / 1000)
+  return `cubic-bezier(${numbers.join(", ")})`
+}
+
+/** Inline SVG preview of an easing curve, drawn like Cloud's `EasingSwatch` */
+export function easingCurveSvg(value: EasingTokenValue): string {
+  const grid = [2, 6, 10, 14].flatMap((y) => [2, 6, 10, 14].map((x) => `M${x} ${y}h0`)).join("")
+  const curve = value.type === "Hold" ? "M2 14H14V2" : cubicBezierPath(value)
+
+  return `<svg class="token-preview-container-easing" viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false"><path class="dots" d="${grid}" stroke-linecap="round" vector-effect="non-scaling-stroke"/><path d="${curve}" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`
+}
+
+function cubicBezierPath({ x1, y1, x2, y2 }: Extract<EasingTokenValue, { type: "CubicBezier" }>): string {
+  const at = (t: number, [p1, p2]: [number, number]) => 3 * (1 - t) ** 2 * t * p1 + 3 * (1 - t) * t ** 2 * p2 + t ** 3
+  const points = Array.from({ length: 65 }, (_, i) => [at(i / 64, [x1, x2]), at(i / 64, [y1, y2])])
+
+  // Back presets overshoot 0–1, so the curve is fitted to the box instead of clipped
+  const minY = Math.min(0, ...points.map(([, y]) => y))
+  const maxY = Math.max(1, ...points.map(([, y]) => y))
+  const round = (n: number) => Math.round(n * 100) / 100
+
+  return points
+    .map(([x, y], i) => `${i === 0 ? "M" : "L"}${round(2 + x * 12)} ${round(14 - ((y - minY) / (maxY - minY)) * 12)}`)
+    .join("")
+}
