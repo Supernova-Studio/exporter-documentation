@@ -451,7 +451,7 @@ const EASING_PRESET_LABELS: Record<string, string> = {
   EaseInAndOutBack: "Ease in and out back",
 }
 
-/** Easing value as the SDK's `EasingToken.displayValue` shows it by default */
+/** Text that token blocks show for an Easing value */
 export function easingDisplayValue(value: EasingTokenValue): string {
   if (value.type === "Hold") {
     return "Hold"
@@ -467,7 +467,7 @@ export function easingDisplayValue(value: EasingTokenValue): string {
   return `cubic-bezier(${numbers.join(", ")})`
 }
 
-/** Inline SVG preview of an easing curve, drawn like Cloud's `EasingSwatch` */
+/** Inline SVG preview of an easing curve */
 export function easingCurveSvg(value: EasingTokenValue): string {
   const grid = [2, 6, 10, 14].flatMap((y) => [2, 6, 10, 14].map((x) => `M${x} ${y}h0`)).join("")
   const curve = value.type === "Hold" ? "M2 14H14V2" : cubicBezierPath(value)
