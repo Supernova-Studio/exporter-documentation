@@ -379,14 +379,17 @@ describe('fastRenderTokenStackToHtml', () => {
   });
 });
 
-const cubicBezier = (value: {
-  x1: number;
-  y1: number;
-  x2: number;
-  y2: number;
-  preset?: string;
-}): any => ({ type: 'CubicBezier', ...value, referencedTokenId: null });
-const hold: any = { type: 'Hold', referencedTokenId: null };
+const cubicBezier = (
+  value: Omit<
+    Extract<EasingTokenValue, { type: 'CubicBezier' }>,
+    'type' | 'referencedTokenId'
+  >,
+): EasingTokenValue => ({
+  type: 'CubicBezier',
+  ...value,
+  referencedTokenId: null,
+});
+const hold: EasingTokenValue = { type: 'Hold', referencedTokenId: null };
 
 const curvePath = (svg: string) =>
   [...svg.matchAll(/<path d="([^"]+)"/g)].map((match) => match[1]).pop()!;
@@ -463,6 +466,7 @@ describe('easingCurveSvg', () => {
       ),
     );
     const numbers = path.match(/-?[\d.]+/g)!.map(Number);
+    expect(path.startsWith('M2 14L')).toBe(false);
     expect(Math.min(...numbers)).toBeGreaterThanOrEqual(2);
     expect(Math.max(...numbers)).toBeLessThanOrEqual(14);
   });
