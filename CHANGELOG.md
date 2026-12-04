@@ -8,6 +8,12 @@ All notable changes to this exporter are mentioned here in this file.
 
 - Token blocks show Easing tokens with their value and a curve preview, laid out like Duration tokens. A Hold token shows a step.
 
+## [5.10.4] - 2026-12-02
+
+### Blur tokens in the Grid variant
+
+- A Design tokens block in the Grid variant that shows a blur token no longer fails the export with `Cannot access property value of undefined in expression 'token.value.type'`.
+
 ## [5.10.3] - 2026-11-06
 
 ### Preview heading navigation
