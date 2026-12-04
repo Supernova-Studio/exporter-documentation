@@ -77,6 +77,8 @@ import {
   isDimensionToken,
   isStringToken,
   decimalOpacityToPercentage,
+  easingDisplayValue,
+  easingCurveSvg,
   isOptionsToken,
   extendFontFamily,
   normalizeFontSizeCSS,
@@ -250,6 +252,8 @@ Pulsar.registerFunction(
   'decimalOpacityToPercentage',
   decimalOpacityToPercentage,
 );
+Pulsar.registerFunction('easingDisplayValue', easingDisplayValue);
+Pulsar.registerFunction('easingCurveSvg', easingCurveSvg);
 Pulsar.registerFunction('extendFontFamily', extendFontFamily);
 Pulsar.registerFunction('normalizeFontSizeCSS', normalizeFontSizeCSS);
 Pulsar.registerFunction(
