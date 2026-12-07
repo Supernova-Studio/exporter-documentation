@@ -22,11 +22,6 @@ export function objectEntries(obj: object): any[] {
     return Object.entries(obj);
 }
 
-/* Get current formatted datetime */
-export function getFormattedDateTime(date = new Date()): string {
-    return date.toLocaleString('en-us',{day:'numeric', month:'short', year:'numeric', hour12: false, hour: '2-digit', minute:'2-digit'});
-}
-
 /* hash custom CSS to hash so it can be used for versioning CSS */
 export function generateCustomCSSHash(configuration: any): string {
 

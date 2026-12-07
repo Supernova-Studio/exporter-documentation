@@ -6,7 +6,7 @@
   "organization": "Supernova",
   "source_dir": "src",
   "assets_dir": "assets",
-  "version": "5.12.0",
+  "version": "5.13.0",
   "usesBrands": false,
   "config": {
     "sources": "sources.json",
@@ -408,6 +408,25 @@
         "description": "When enabled, the date on which the page was last published will be displayed in the footer.",
         "category": "Footer",
         "default": true
+      },
+      {
+        "key": "footerLastPublishedTimeZone",
+        "type": "enum",
+        "label": "Last published date time zone",
+        "description": "The time zone of the last published date in the footer. Viewer's local time uses each visitor's own time zone and date format. Custom uses the time zone set below.",
+        "category": "Footer",
+        "values": ["Viewer's local time", "UTC", "Custom"],
+        "default": "Viewer's local time"
+      },
+      {
+        "key": "footerLastPublishedCustomTimeZone",
+        "type": "string",
+        "label": "Custom time zone",
+        "description": "Used when the time zone above is set to Custom. Enter a time zone name from the IANA list, such as Europe/Stockholm or America/New_York, so summer and winter time are applied. If the name is not recognized, the date is shown in UTC.",
+        "category": "Footer",
+        "default": "",
+        "isMultiline": false,
+        "inputType": "plain"
       },
       {
         "key": "advancedCustomizationShowFooter",

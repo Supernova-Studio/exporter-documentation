@@ -7,9 +7,41 @@
 {[/]}
 
 {[ if configuration.footerShow ]}
+    {[ let lastPublishedTimeZone = getLastPublishedTimeZone(configuration.footerLastPublishedTimeZone, configuration.footerLastPublishedCustomTimeZone) /]}
+    {[ let hasCustomTimeZone = (lastPublishedTimeZone !== "local" && lastPublishedTimeZone !== "UTC") /]}
     <div class="container-footer small"">
         <div class="slider">
-            <p class="text-muted">&copy; {{ getFullYear() }} {{ ds.currentDesignSystem().name }}. {[ if configuration.footerShowLastPublished ]}<span lang="en">Page last updated on {{ getFormattedDateTime(page.updatedAt) }}</span>{[/]}</p>
+            {*
+              Last published date
+              The export engine only has UTC time zone data, so the date is written in UTC. For the viewer's local time
+              and for a custom time zone, the inline script right after the date rewrites it. It runs as soon as the
+              browser reads it, before the footer is drawn, so visitors never see the UTC date switch.
+              - Viewer's local time: the visitor's time zone and date format
+              - Custom: the time zone in `data-time-zone`, in the same English format as the UTC date
+              Without JavaScript, or for an unknown custom time zone, the UTC date stays.
+            *}
+            <p class="text-muted">&copy; {{ getFullYear() }} {{ ds.currentDesignSystem().name }}. {[ if configuration.footerShowLastPublished ]}<span lang="en">Page last updated on <time datetime="{{ getISODateTime(page.updatedAt) }}"{[ if (hasCustomTimeZone) ]} data-time-zone="{{ lastPublishedTimeZone }}"{[/]}>{{ getFormattedDateTime(page.updatedAt) }}</time>{[ if (lastPublishedTimeZone !== "UTC") ]}<script>
+                (function () {
+                    var time = document.currentScript.previousElementSibling;
+                    var timeZone = time.getAttribute('data-time-zone') || undefined;
+                    try {
+                        var formatter = new Intl.DateTimeFormat(timeZone ? 'en-US' : undefined, {
+                            day: 'numeric',
+                            month: 'short',
+                            year: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit',
+                            hour12: timeZone ? false : undefined,
+                            timeZone: timeZone,
+                            timeZoneName: 'short'
+                        });
+                        time.textContent = formatter.format(new Date(time.getAttribute('datetime')));
+                        time.setAttribute('lang', formatter.resolvedOptions().locale);
+                    } catch (error) {
+                        // Unknown time zone or unreadable date: keep the UTC date
+                    }
+                })();
+            </script>{[/]}</span>{[/]}</p>
         </div>
     </div>
 {[/]}

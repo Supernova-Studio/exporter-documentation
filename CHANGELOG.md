@@ -2,6 +2,17 @@
 
 All notable changes to this exporter are mentioned here in this file.
 
+## [5.13.0] - 2026-12-07
+
+### Footer time zone
+
+- The footer's last published date now shows a time zone name, such as `UTC` or `CET`. Before, it showed the export server's time, which is UTC, with no time zone.
+- New Footer setting `Last published date time zone`: `Viewer's local time` (default), `UTC` or `Custom`.
+  - `Viewer's local time` shows the date in each visitor's time zone and date format.
+  - `Custom` uses the time zone name in the new `Custom time zone` setting, such as `Europe/Stockholm`, and applies summer and winter time.
+- The export engine only has UTC time zone data, so the exported page holds the UTC date. For local and custom time, a small inline script next to the date rewrites it before the footer is drawn. Without JavaScript, or for an unknown custom time zone, the UTC date stays.
+- Sites pick up the change on their next publish.
+
 ## [5.12.0] - 2026-12-07
 
 ### Ask AI panel
