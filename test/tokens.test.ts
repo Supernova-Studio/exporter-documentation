@@ -1,6 +1,8 @@
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 
 import {
+  easingCurveSvg,
+  easingDisplayValue,
   getFormattedColor,
   referenceBadgeTooltip,
 } from '../typescript/src/doc_functionality/tokens';
@@ -374,5 +376,98 @@ describe('fastRenderTokenStackToHtml', () => {
     ]);
     expect(html).not.toContain('reference-badge');
     expect(html).toContain('rgba(51,102,255,25.6%)');
+  });
+});
+
+const cubicBezier = (
+  value: Omit<
+    Extract<EasingTokenValue, { type: 'CubicBezier' }>,
+    'type' | 'referencedTokenId'
+  >,
+): EasingTokenValue => ({
+  type: 'CubicBezier',
+  ...value,
+  referencedTokenId: null,
+});
+const hold: EasingTokenValue = { type: 'Hold', referencedTokenId: null };
+
+const curvePath = (svg: string) =>
+  [...svg.matchAll(/<path d="([^"]+)"/g)].map((match) => match[1]).pop()!;
+
+describe('easingDisplayValue', () => {
+  test('shows Hold for a Hold value', () => {
+    expect(easingDisplayValue(hold)).toBe('Hold');
+  });
+
+  test('shows the preset label for a known preset', () => {
+    expect(
+      easingDisplayValue(
+        cubicBezier({
+          x1: 0.34,
+          y1: 1.56,
+          x2: 0.64,
+          y2: 1,
+          preset: 'EaseOutBack',
+        }),
+      ),
+    ).toBe('Ease out back');
+  });
+
+  test('shows the preset label even when the numbers differ from that preset', () => {
+    expect(
+      easingDisplayValue(
+        cubicBezier({ x1: 0.1, y1: 0.2, x2: 0.3, y2: 0.4, preset: 'EaseIn' }),
+      ),
+    ).toBe('Ease in');
+  });
+
+  test('shows cubic-bezier with up to 3 decimals when there is no preset', () => {
+    expect(
+      easingDisplayValue(
+        cubicBezier({ x1: 0.41999998688697815, y1: 0, x2: 0.12345, y2: -0.5 }),
+      ),
+    ).toBe('cubic-bezier(0.42, 0, 0.123, -0.5)');
+  });
+
+  test('shows the numbers for a preset this exporter does not know', () => {
+    expect(
+      easingDisplayValue(
+        cubicBezier({ x1: 0.5, y1: 0, x2: 0.5, y2: 1, preset: 'Spring' }),
+      ),
+    ).toBe('cubic-bezier(0.5, 0, 0.5, 1)');
+  });
+});
+
+describe('easingCurveSvg', () => {
+  test('draws Hold flat along the bottom, then a rise at the end', () => {
+    expect(curvePath(easingCurveSvg(hold))).toBe('M2 14H14V2');
+  });
+
+  test('draws Linear from the bottom-left to the top-right corner', () => {
+    const path = curvePath(
+      easingCurveSvg(
+        cubicBezier({ x1: 0, y1: 0, x2: 1, y2: 1, preset: 'Linear' }),
+      ),
+    );
+    expect(path).toBe('M2 14C2 14 14 2 14 2');
+  });
+
+  test('fits an overshooting Back curve inside the box', () => {
+    const path = curvePath(
+      easingCurveSvg(
+        cubicBezier({
+          x1: 0.68,
+          y1: -0.6,
+          x2: 0.32,
+          y2: 1.6,
+          preset: 'EaseInAndOutBack',
+        }),
+      ),
+    );
+    expect(path).toBe('M2 12.96C10.16 18.91 5.84 -2.91 14 3.04');
+  });
+
+  test('hides the curve from screen readers', () => {
+    expect(easingCurveSvg(hold)).toContain('aria-hidden="true"');
   });
 });

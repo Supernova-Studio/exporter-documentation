@@ -2,13 +2,31 @@
 
 All notable changes to this exporter are mentioned here in this file.
 
-## [5.11.0] - 2026-11-27
+## [5.12.0] - 2026-12-07
 
 ### Ask AI panel
 
 - Live documentation shows an `Ask assistant` button to readers the docs server allows to use Ask AI. It opens the Supernova docs agent chat in a floating panel, which stays open while the reader moves between pages. The chat loads only when the panel is first opened.
 - The chat gets its tokens through the docs page, from the docs server's `/ask-ai/token` endpoint. Clicking a docs page in the chat opens that page.
 - The agent URL comes from Pulsar's `docsAgentUrl()`, so the exporter needs Pulsar 2.12.0 or later.
+
+## [5.11.0] - 2026-12-02
+
+### Easing tokens
+
+- Token blocks show Easing tokens with their value and a curve preview, laid out like Duration tokens. A Hold token shows a step.
+
+## [5.10.4] - 2026-12-02
+
+### Blur tokens in the Grid variant
+
+- A Design tokens block in the Grid variant that shows a blur token no longer fails the export with `Cannot access property value of undefined in expression 'token.value.type'`.
+
+## [5.10.3] - 2026-11-06
+
+### Preview heading navigation
+
+- Include the preview banner's height when scrolling to headings, including when the banner wraps on smaller screens.
 
 ## [5.10.2] - 2026-11-25
 
@@ -270,5 +288,9 @@ All notable changes to this exporter are mentioned here in this file.
 - Search is now easier to modify and add additional sources of data into it, for example coming from external API when search index is built
 
 ## [1.0-1.15] - 2021 - 2022
+
+# <<<<<<< HEAD
+
+> > > > > > > master
 
 ### Initial implementation
