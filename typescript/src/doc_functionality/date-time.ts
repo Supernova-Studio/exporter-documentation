@@ -21,6 +21,7 @@ function toDate(date: Date | string): Date {
   Time zone for the footer's last published date: `UTC`, `local` for each visitor's own time zone, or the
   custom time zone name. An unset setting counts as the viewer's local time, the setting's default.
   An empty or malformed custom name gives `UTC`. Whether the name exists is only known in the browser.
+  An empty custom field arrives as the setting's default, placeholder text that never matches a name.
 */
 export function getLastPublishedTimeZone(
   timeZoneSetting?: string,

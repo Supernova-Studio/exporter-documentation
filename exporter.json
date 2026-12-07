@@ -422,9 +422,9 @@
         "key": "footerLastPublishedCustomTimeZone",
         "type": "string",
         "label": "Custom time zone",
-        "description": "Used when the time zone above is set to Custom. Enter a time zone name from the IANA list, such as Europe/Stockholm or America/New_York, so summer and winter time are applied. If the name is not recognized, the date is shown in UTC.",
+        "description": "Used when the time zone above is set to Custom. Enter a time zone name from the IANA list, such as Europe/Stockholm or America/New_York. If the name is not recognized, the date is shown in UTC.",
         "category": "Footer",
-        "default": "",
+        "default": "e.g. Europe/Stockholm",
         "isMultiline": false,
         "inputType": "plain"
       },
