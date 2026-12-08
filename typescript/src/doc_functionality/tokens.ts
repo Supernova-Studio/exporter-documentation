@@ -163,11 +163,15 @@ export function referenceBadgeTooltip(token: any, themes?: any[]): string | null
 
 /** The origin behind a swatch's value: the override's in the last selected theme that overrides the token, else the token's own */
 function swatchOrigin(token: any, themes?: any[]): any {
+  return themedToken(token, themes)?.origin ?? null
+}
+
+function themedToken(token: any, themes?: any[]): any {
   for (const theme of [...(themes ?? [])].reverse()) {
     const override = theme?.overriddenTokens?.find((t: any) => t.id === token?.id)
-    if (override) return override.origin ?? null
+    if (override) return override
   }
-  return token?.origin ?? null
+  return token
 }
 
 function referenceName(source: any): string {
@@ -233,8 +237,29 @@ function getValueWithPixels(value: number, forceUnit?: boolean): string {
   }
 }
 
-export function measureValueToReadableUnit(value: MeasureTokenValue) {
-  return `${value.measure}${measureTypeIntoReadableUnit(value.unit)}`
+export function measureValueToReadableUnit(value: MeasureTokenValue, token?: Token, themes?: any[]) {
+  const measure = value.unit === "Ms" && isFigmaOrigin(valueOwnerOrigin(value, token, themes))
+    ? Math.round(value.measure)
+    : value.measure
+
+  return `${measure}${measureTypeIntoReadableUnit(value.unit)}`
+}
+
+function isFigmaOrigin(origin: any): boolean {
+  return origin?.sourceType === "Figma" || origin?.sourceType === "FigmaVariablesPlugin"
+}
+
+function valueOwnerOrigin(value: MeasureTokenValue, token?: Token, themes?: any[]): any {
+  const seen = new Set<MeasureToken>()
+  let owner = themedToken(value.referencedToken, themes)
+
+  while (owner && !seen.has(owner)) {
+    seen.add(owner)
+    if (!owner.value?.referencedTokenId) return owner.origin ?? null
+    owner = themedToken(owner.value.referencedToken, themes)
+  }
+
+  return swatchOrigin(token, themes)
 }
 
 function nonNegativeValue(num: number) {
