@@ -36,9 +36,9 @@
 {[ elseif token.tokenType.equals("Blur")]}
     {[ let measure = token.value.radius.measure /]}
     <div class="preview bordered">
-        {[ inject "page_block_token_reference_badge" context ({"token": token, "themes": themes}) /]}
         {[ switch token.value.type ]}
             {[ case "Background" ]}
+                {[ inject "page_block_token_reference_badge" context ({"token": token, "themes": themes}) /]}
                 <div class="token-preview-container large checkered-background-light">
                     <div class="token-preview-container-blur large" style="background-color: transparent; border: 1px solid #ccc; backdrop-filter: blur({{ measure }}px);"></div>
                     <div class="token-preview-container-blur-text-unblurred" style="color: #141618">
@@ -46,6 +46,7 @@
                     </div>
                 </div>
             {[ case "Layer" ]}
+            {[ inject "page_block_token_reference_badge" context ({"token": token, "themes": themes}) /]}
             <div class="token-preview-container large checkered-background-light">
                 <div class="token-preview-container-blur large" style="background-color: #363a3e; filter: blur({{ measure }}px);"></div>
                 <div class="token-preview-container-blur-text-unblurred">
@@ -177,6 +178,13 @@
         {[ inject "page_block_token_reference_badge" context ({"token": token, "themes": themes}) /]}
         <div class="value-preview">{{ token.value.value }}</div>
         {[ inject "page_block_token_themes_badge" context themes /]}
+    </div>
+{[ elseif token.tokenType.equals("Easing")]}
+    <div class="preview small-text bordered no-footer">
+        {[ inject "page_block_token_reference_badge" context ({"token": token, "themes": themes}) /]}
+        {[ inject "page_block_token_themes_badge" context themes /]}
+        {{ easingCurveSvg(token.value) }}
+        {{ easingDisplayValue(token.value) }}
     </div>
 {[ elseif isDimensionToken(token.tokenType)]}
     <div class="preview small-text bordered no-footer">

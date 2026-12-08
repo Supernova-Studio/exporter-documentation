@@ -30,6 +30,8 @@
     {{ token.value.text }}
 {[ elseif isOptionsToken(token.tokenType)]}
     {{ token.value.value }}
+{[ elseif token.tokenType.equals("Easing") ]}
+    {{ easingDisplayValue(token.value) }}
 {[ elseif (isDimensionToken(token.tokenType))]}
     {{ measureValueToReadableUnit(token.value, token, themes) }}
 {[/]}

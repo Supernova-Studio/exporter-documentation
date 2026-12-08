@@ -464,3 +464,53 @@ export function isOptionsToken(tokenType: TokenType): boolean {
 export function decimalOpacityToPercentage(token: MeasureTokenValue): string {
   return `${Math.round(token.measure * 100)}%`
 }
+
+const EASING_PRESET_LABELS: Record<string, string> = {
+  Linear: "Linear",
+  EaseIn: "Ease in",
+  EaseOut: "Ease out",
+  EaseInAndOut: "Ease in and out",
+  EaseInBack: "Ease in back",
+  EaseOutBack: "Ease out back",
+  EaseInAndOutBack: "Ease in and out back",
+}
+
+/** Text that token blocks show for an Easing value */
+export function easingDisplayValue(value: EasingTokenValue): string {
+  if (value.type === "Hold") {
+    return "Hold"
+  }
+
+  // A preset that this exporter does not know has no label, so the numbers show instead
+  const presetLabel = value.preset ? EASING_PRESET_LABELS[value.preset] : undefined
+  if (presetLabel) {
+    return presetLabel
+  }
+
+  const numbers = [value.x1, value.y1, value.x2, value.y2].map((n) => Math.round(n * 1000) / 1000)
+  return `cubic-bezier(${numbers.join(", ")})`
+}
+
+/** Inline SVG preview of an easing curve */
+export function easingCurveSvg(value: EasingTokenValue): string {
+  const grid = [2, 6, 10, 14].flatMap((y) => [2, 6, 10, 14].map((x) => `M${x} ${y}h0`)).join("")
+  const curve = value.type === "Hold" ? "M2 14H14V2" : cubicBezierPath(value)
+
+  return `<svg class="token-preview-container-easing" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path class="dots" d="${grid}" stroke-linecap="round" vector-effect="non-scaling-stroke"/><path d="${curve}" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`
+}
+
+function cubicBezierPath({ x1, y1, x2, y2 }: Extract<EasingTokenValue, { type: "CubicBezier" }>): string {
+  const curveYs = Array.from({ length: 65 }, (_, i) => {
+    const t = i / 64
+    return 3 * (1 - t) ** 2 * t * y1 + 3 * (1 - t) * t ** 2 * y2 + t ** 3
+  })
+
+  // Back presets overshoot 0–1, so the curve is fitted to the box instead of clipped
+  const minY = Math.min(0, ...curveYs)
+  const maxY = Math.max(1, ...curveYs)
+  const roundTo2Decimals = (n: number) => Math.round(n * 100) / 100
+  const toX = (x: number) => roundTo2Decimals(2 + x * 12)
+  const toY = (y: number) => roundTo2Decimals(14 - ((y - minY) / (maxY - minY)) * 12)
+
+  return `M2 ${toY(0)}C${toX(x1)} ${toY(y1)} ${toX(x2)} ${toY(y2)} 14 ${toY(1)}`
+}
