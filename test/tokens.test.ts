@@ -138,9 +138,50 @@ describe('measureValueToReadableUnit', () => {
     ).toBe('201.5ms');
   });
 
+  test('preserves decimals on a Supernova alias whose Figma target a theme overrides in Supernova', () => {
+    const figmaDuration = {
+      id: 'figma-fast',
+      origin: { sourceType: 'Figma', id: 'VariableID:1:2', name: 'Fast' },
+      value: { unit: 'Ms', measure: 201.5, referencedTokenId: null },
+    };
+    const supernovaAlias = {
+      id: 'alias-fast',
+      origin: { sourceType: 'Supernova', id: null, name: null },
+      value: {
+        unit: 'Ms',
+        measure: 175.5,
+        referencedTokenId: figmaDuration.id,
+        referencedToken: figmaDuration,
+      },
+    };
+    const themes = [
+      {
+        overriddenTokens: [
+          {
+            id: figmaDuration.id,
+            origin: { sourceType: 'Supernova', id: null, name: null },
+            value: { unit: 'Ms', measure: 175.5, referencedTokenId: null },
+          },
+        ],
+      },
+    ];
+
+    expect(
+      measureValueToReadableUnit(
+        supernovaAlias.value as any,
+        supernovaAlias as any,
+        themes,
+      ),
+    ).toBe('175.5ms');
+  });
+
   test('rounds Figma variable plugin values', () => {
     const figmaDuration = {
-      origin: { sourceType: 'FigmaVariablesPlugin', id: 'VariableID:1:2', name: 'Fast' },
+      origin: {
+        sourceType: 'FigmaVariablesPlugin',
+        id: 'VariableID:1:2',
+        name: 'Fast',
+      },
     };
 
     expect(
@@ -189,13 +230,18 @@ describe('measureValueToReadableUnit', () => {
     const secondAlias: any = {
       id: 'second',
       origin: { sourceType: 'Supernova', id: null, name: null },
-      value: { unit: 'Ms', measure: 201.5, referencedTokenId: 'first', referencedToken: firstAlias },
+      value: {
+        unit: 'Ms',
+        measure: 201.5,
+        referencedTokenId: 'first',
+        referencedToken: firstAlias,
+      },
     };
     firstAlias.value.referencedToken = secondAlias;
 
-    expect(
-      measureValueToReadableUnit(firstAlias.value, firstAlias),
-    ).toBe('201.5ms');
+    expect(measureValueToReadableUnit(firstAlias.value, firstAlias)).toBe(
+      '201.5ms',
+    );
   });
 });
 

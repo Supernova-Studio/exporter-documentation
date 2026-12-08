@@ -163,11 +163,15 @@ export function referenceBadgeTooltip(token: any, themes?: any[]): string | null
 
 /** The origin behind a swatch's value: the override's in the last selected theme that overrides the token, else the token's own */
 function swatchOrigin(token: any, themes?: any[]): any {
+  return themedToken(token, themes)?.origin ?? null
+}
+
+function themedToken(token: any, themes?: any[]): any {
   for (const theme of [...(themes ?? [])].reverse()) {
     const override = theme?.overriddenTokens?.find((t: any) => t.id === token?.id)
-    if (override) return override.origin ?? null
+    if (override) return override
   }
-  return token?.origin ?? null
+  return token
 }
 
 function referenceName(source: any): string {
@@ -234,9 +238,8 @@ function getValueWithPixels(value: number, forceUnit?: boolean): string {
 }
 
 export function measureValueToReadableUnit(value: MeasureTokenValue, token?: Token, themes?: any[]) {
-  const isFigmaValue = token && isFigmaOrigin(swatchOrigin(token, themes))
-    || isFigmaReferencedValue(value)
-  const measure = value.unit === "Ms" && isFigmaValue
+  const measure = value.unit === "Ms"
+    && (isFigmaOrigin(swatchOrigin(token, themes)) || isFigmaReferencedValue(value, themes))
     ? Math.round(value.measure)
     : value.measure
 
@@ -244,18 +247,17 @@ export function measureValueToReadableUnit(value: MeasureTokenValue, token?: Tok
 }
 
 function isFigmaOrigin(origin: any): boolean {
-  const sourceType = origin?.sourceType ?? origin?.source
-  return sourceType === "Figma" || sourceType === "FigmaVariablesPlugin"
+  return origin?.sourceType === "Figma" || origin?.sourceType === "FigmaVariablesPlugin"
 }
 
-function isFigmaReferencedValue(value: MeasureTokenValue): boolean {
+function isFigmaReferencedValue(value: MeasureTokenValue, themes?: any[]): boolean {
   const seen = new Set<MeasureToken>()
-  let referencedToken = value.referencedToken
+  let referencedToken = themedToken(value.referencedToken, themes)
 
   while (referencedToken && !seen.has(referencedToken)) {
     seen.add(referencedToken)
     if (isFigmaOrigin(referencedToken.origin)) return true
-    referencedToken = referencedToken.value?.referencedToken
+    referencedToken = themedToken(referencedToken.value?.referencedToken, themes)
   }
 
   return false
