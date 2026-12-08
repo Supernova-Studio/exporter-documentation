@@ -251,7 +251,7 @@ function isFigmaOrigin(origin: any): boolean {
 
 function valueOwnerOrigin(value: MeasureTokenValue, token?: Token, themes?: any[]): any {
   const seen = new Set<MeasureToken>()
-  let owner = value.referencedTokenId ? themedToken(value.referencedToken, themes) : undefined
+  let owner = themedToken(value.referencedToken, themes)
 
   while (owner && !seen.has(owner)) {
     seen.add(owner)

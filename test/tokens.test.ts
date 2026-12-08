@@ -77,18 +77,21 @@ const bothParts = () => ({
 });
 
 describe('measureValueToReadableUnit', () => {
-  test('rounds Figma millisecond timing values', () => {
-    const figmaDuration = {
-      origin: { sourceType: 'Figma', id: 'VariableID:1:2', name: 'Fast' },
-    };
+  test.each(['Figma', 'FigmaVariablesPlugin'])(
+    'rounds a %s millisecond timing value',
+    (sourceType) => {
+      const figmaDuration = {
+        origin: { sourceType, id: 'VariableID:1:2', name: 'Fast' },
+      };
 
-    expect(
-      measureValueToReadableUnit(
-        { unit: 'Ms', measure: 201.5, referencedTokenId: null } as any,
-        figmaDuration as any,
-      ),
-    ).toBe('202ms');
-  });
+      expect(
+        measureValueToReadableUnit(
+          { unit: 'Ms', measure: 201.5, referencedTokenId: null } as any,
+          figmaDuration as any,
+        ),
+      ).toBe('202ms');
+    },
+  );
 
   test('preserves decimal timing values created in Supernova', () => {
     const supernovaDuration = {
@@ -197,23 +200,6 @@ describe('measureValueToReadableUnit', () => {
         supernovaAlias as any,
       ),
     ).toBe('201.5ms');
-  });
-
-  test('rounds Figma variable plugin values', () => {
-    const figmaDuration = {
-      origin: {
-        sourceType: 'FigmaVariablesPlugin',
-        id: 'VariableID:1:2',
-        name: 'Fast',
-      },
-    };
-
-    expect(
-      measureValueToReadableUnit(
-        { unit: 'Ms', measure: 201.5, referencedTokenId: null } as any,
-        figmaDuration as any,
-      ),
-    ).toBe('202ms');
   });
 
   test('rounds Supernova aliases of Figma duration values', () => {
