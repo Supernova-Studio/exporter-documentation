@@ -54,7 +54,7 @@ declare global {
 
   type TokenPropertyType = "Number" | "Boolean" | "String" | "Generic"
 
-  type SourceType = "Supernova" | "Figma"
+  type SourceType = "Supernova" | "Figma" | "FigmaVariablesPlugin"
 
   type TextCase = "Original" | "Upper" | "Lower" | "Camel" | "SmallCaps"
 
@@ -568,7 +568,7 @@ declare global {
   //
 
   type SourceOrigin = {
-    source: SourceType
+    sourceType: SourceType
     id: string | null
     name: string | null
   }
