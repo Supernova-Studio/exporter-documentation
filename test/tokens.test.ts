@@ -138,42 +138,41 @@ describe('measureValueToReadableUnit', () => {
     ).toBe('201.5ms');
   });
 
-  test('keeps decimals on a Supernova alias when a theme overrides its Figma target with a Supernova value', () => {
-    const figmaDuration = {
-      id: 'figma-fast',
-      origin: { sourceType: 'Figma', id: 'VariableID:1:2', name: 'Fast' },
-      value: { unit: 'Ms', measure: 201.5, referencedTokenId: null },
-    };
-    const supernovaAlias = {
-      id: 'alias-fast',
-      origin: { sourceType: 'Supernova', id: null, name: null },
-      value: {
-        unit: 'Ms',
-        measure: 175.5,
-        referencedTokenId: figmaDuration.id,
-        referencedToken: figmaDuration,
-      },
-    };
-    const themes = [
-      {
-        overriddenTokens: [
-          {
-            id: figmaDuration.id,
-            origin: { sourceType: 'Supernova', id: null, name: null },
-            value: { unit: 'Ms', measure: 175.5, referencedTokenId: null },
-          },
-        ],
-      },
-    ];
+  test.each(['Supernova', 'Figma'])(
+    'keeps decimals on a %s alias when a theme overrides its Figma target with a Supernova value',
+    (aliasSourceType) => {
+      const figmaDuration = {
+        id: 'figma-fast',
+        origin: { sourceType: 'Figma', id: 'VariableID:1:2', name: 'Fast' },
+        value: { unit: 'Ms', measure: 201.5, referencedTokenId: null },
+      };
+      const alias = {
+        id: 'alias-fast',
+        origin: { sourceType: aliasSourceType, id: null, name: null },
+        value: {
+          unit: 'Ms',
+          measure: 175.5,
+          referencedTokenId: figmaDuration.id,
+          referencedToken: figmaDuration,
+        },
+      };
+      const themes = [
+        {
+          overriddenTokens: [
+            {
+              id: figmaDuration.id,
+              origin: { sourceType: 'Supernova', id: null, name: null },
+              value: { unit: 'Ms', measure: 175.5, referencedTokenId: null },
+            },
+          ],
+        },
+      ];
 
-    expect(
-      measureValueToReadableUnit(
-        supernovaAlias.value as any,
-        supernovaAlias as any,
-        themes,
-      ),
-    ).toBe('175.5ms');
-  });
+      expect(
+        measureValueToReadableUnit(alias.value as any, alias as any, themes),
+      ).toBe('175.5ms');
+    },
+  );
 
   test('rounds Figma variable plugin values', () => {
     const figmaDuration = {

@@ -238,8 +238,7 @@ function getValueWithPixels(value: number, forceUnit?: boolean): string {
 }
 
 export function measureValueToReadableUnit(value: MeasureTokenValue, token?: Token, themes?: any[]) {
-  const measure = value.unit === "Ms"
-    && (isFigmaOrigin(swatchOrigin(token, themes)) || referencesFigmaToken(value, themes))
+  const measure = value.unit === "Ms" && isFigmaOrigin(valueOwnerOrigin(value, token, themes))
     ? Math.round(value.measure)
     : value.measure
 
@@ -250,17 +249,18 @@ function isFigmaOrigin(origin: any): boolean {
   return origin?.sourceType === "Figma" || origin?.sourceType === "FigmaVariablesPlugin"
 }
 
-function referencesFigmaToken(value: MeasureTokenValue, themes?: any[]): boolean {
+/** Origin of the token at the end of the alias chain, or of the token itself when the chain breaks */
+function valueOwnerOrigin(value: MeasureTokenValue, token?: Token, themes?: any[]): any {
   const seen = new Set<MeasureToken>()
-  let referencedToken = themedToken(value.referencedToken, themes)
+  let owner = themedToken(value.referencedToken, themes)
 
-  while (referencedToken && !seen.has(referencedToken)) {
-    seen.add(referencedToken)
-    if (isFigmaOrigin(referencedToken.origin)) return true
-    referencedToken = themedToken(referencedToken.value?.referencedToken, themes)
+  while (owner && !seen.has(owner)) {
+    seen.add(owner)
+    if (!owner.value?.referencedTokenId) return owner.origin ?? null
+    owner = themedToken(owner.value.referencedToken, themes)
   }
 
-  return false
+  return swatchOrigin(token, themes)
 }
 
 function nonNegativeValue(num: number) {
