@@ -96,9 +96,9 @@ import {
   pageIdentifier,
   removeVersionFromDomainUrl,
 } from './doc_functionality/urls';
+import { getFormattedDateTime, getISODateTime, getLastPublishedTimeZone } from './doc_functionality/date-time';
 import {
   generateCustomCSSHash,
-  getFormattedDateTime,
   getFullYear,
   includes,
   sortVersionsBySemver,
@@ -170,6 +170,8 @@ Pulsar.registerFunction('firstTabGroupFromTop', firstTabGroupFromTop);
 /* General utils */
 Pulsar.registerFunction('getFullYear', getFullYear);
 Pulsar.registerFunction('getFormattedDateTime', getFormattedDateTime);
+Pulsar.registerFunction('getISODateTime', getISODateTime);
+Pulsar.registerFunction('getLastPublishedTimeZone', getLastPublishedTimeZone);
 Pulsar.registerFunction('generateCustomCSSHash', generateCustomCSSHash);
 Pulsar.registerFunction('includes', includes);
 Pulsar.registerFunction('objectValues', objectValues);
