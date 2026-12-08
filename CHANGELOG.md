@@ -6,7 +6,7 @@ All notable changes to this exporter are mentioned here in this file.
 
 ### Figma timing values
 
-- Token blocks round millisecond values that come from Figma, as Figma does: 201.5 shows as 202ms. This also applies to Supernova aliases of a Figma token.
+- Token blocks round millisecond values from Figma to whole numbers, the same way Figma shows them: 201.5 shows as 202ms. This also applies to Supernova aliases of a Figma token.
 - A value typed in Supernova keeps its decimals, including a theme value that overrides a Figma token.
 
 ## [5.12.0] - 2026-12-07

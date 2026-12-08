@@ -138,7 +138,7 @@ describe('measureValueToReadableUnit', () => {
     ).toBe('201.5ms');
   });
 
-  test('preserves decimals on a Supernova alias whose Figma target a theme overrides in Supernova', () => {
+  test('keeps decimals on a Supernova alias when a theme overrides its Figma target with a Supernova value', () => {
     const figmaDuration = {
       id: 'figma-fast',
       origin: { sourceType: 'Figma', id: 'VariableID:1:2', name: 'Fast' },

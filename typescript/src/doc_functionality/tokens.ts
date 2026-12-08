@@ -239,7 +239,7 @@ function getValueWithPixels(value: number, forceUnit?: boolean): string {
 
 export function measureValueToReadableUnit(value: MeasureTokenValue, token?: Token, themes?: any[]) {
   const measure = value.unit === "Ms"
-    && (isFigmaOrigin(swatchOrigin(token, themes)) || isFigmaReferencedValue(value, themes))
+    && (isFigmaOrigin(swatchOrigin(token, themes)) || referencesFigmaToken(value, themes))
     ? Math.round(value.measure)
     : value.measure
 
@@ -250,7 +250,7 @@ function isFigmaOrigin(origin: any): boolean {
   return origin?.sourceType === "Figma" || origin?.sourceType === "FigmaVariablesPlugin"
 }
 
-function isFigmaReferencedValue(value: MeasureTokenValue, themes?: any[]): boolean {
+function referencesFigmaToken(value: MeasureTokenValue, themes?: any[]): boolean {
   const seen = new Set<MeasureToken>()
   let referencedToken = themedToken(value.referencedToken, themes)
 
