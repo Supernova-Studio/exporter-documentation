@@ -22,7 +22,7 @@
     <div class="preview fallback">
         {[ inject "page_block_token_themes_badge" context themes /]}
         <div class="name">
-            {[ inject "page_block_token_preview_small" context ({"token": token, "themes": [] }) /]}
+            {[ inject "page_block_token_preview_small" context ({"token": token, "themes": themes }) /]}
             {[ if (token.origin !== null) ]}
                 {{ escapeHtml(token.origin.name.replacing("/", " / ")) }}
             {[ else ]}

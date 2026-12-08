@@ -234,12 +234,31 @@ function getValueWithPixels(value: number, forceUnit?: boolean): string {
 }
 
 export function measureValueToReadableUnit(value: MeasureTokenValue, token?: Token, themes?: any[]) {
-  const origin = token ? swatchOrigin(token, themes) : null
-  const measure = value.unit === "Ms" && origin?.source === "Figma"
+  const isFigmaValue = token && isFigmaOrigin(swatchOrigin(token, themes))
+    || isFigmaReferencedValue(value)
+  const measure = value.unit === "Ms" && isFigmaValue
     ? Math.round(value.measure)
     : value.measure
 
   return `${measure}${measureTypeIntoReadableUnit(value.unit)}`
+}
+
+function isFigmaOrigin(origin: any): boolean {
+  const sourceType = origin?.sourceType ?? origin?.source
+  return sourceType === "Figma" || sourceType === "FigmaVariablesPlugin"
+}
+
+function isFigmaReferencedValue(value: MeasureTokenValue): boolean {
+  const seen = new Set<MeasureToken>()
+  let referencedToken = value.referencedToken
+
+  while (referencedToken && !seen.has(referencedToken)) {
+    seen.add(referencedToken)
+    if (isFigmaOrigin(referencedToken.origin)) return true
+    referencedToken = referencedToken.value?.referencedToken
+  }
+
+  return false
 }
 
 function nonNegativeValue(num: number) {

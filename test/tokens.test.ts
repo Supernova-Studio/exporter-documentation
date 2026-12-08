@@ -77,7 +77,7 @@ const bothParts = () => ({
 describe('measureValueToReadableUnit', () => {
   test('rounds Figma millisecond timing values', () => {
     const figmaDuration = {
-      origin: { source: 'Figma', id: 'VariableID:1:2', name: 'Fast' },
+      origin: { sourceType: 'Figma', id: 'VariableID:1:2', name: 'Fast' },
     };
 
     expect(
@@ -90,7 +90,7 @@ describe('measureValueToReadableUnit', () => {
 
   test('preserves decimal timing values created in Supernova', () => {
     const supernovaDuration = {
-      origin: { source: 'Supernova', id: null, name: null },
+      origin: { sourceType: 'Supernova', id: null, name: null },
     };
 
     expect(
@@ -114,14 +114,14 @@ describe('measureValueToReadableUnit', () => {
   test('uses the selected theme override origin instead of the base Figma origin', () => {
     const token = {
       id: 'fast',
-      origin: { source: 'Figma', id: 'VariableID:1:2', name: 'Fast' },
+      origin: { sourceType: 'Figma', id: 'VariableID:1:2', name: 'Fast' },
     };
     const themes = [
       {
         overriddenTokens: [
           {
             id: 'fast',
-            origin: { source: 'Supernova', id: null, name: null },
+            origin: { sourceType: 'Supernova', id: null, name: null },
           },
         ],
       },
@@ -133,6 +133,66 @@ describe('measureValueToReadableUnit', () => {
         token as any,
         themes,
       ),
+    ).toBe('201.5ms');
+  });
+
+  test('rounds Figma variable plugin values', () => {
+    const figmaDuration = {
+      origin: { sourceType: 'FigmaVariablesPlugin', id: 'VariableID:1:2', name: 'Fast' },
+    };
+
+    expect(
+      measureValueToReadableUnit(
+        { unit: 'Ms', measure: 201.5, referencedTokenId: null } as any,
+        figmaDuration as any,
+      ),
+    ).toBe('202ms');
+  });
+
+  test('rounds Supernova aliases of Figma duration values', () => {
+    const figmaDuration = {
+      id: 'figma-fast',
+      origin: { sourceType: 'Figma', id: 'VariableID:1:2', name: 'Fast' },
+      value: {
+        unit: 'Ms',
+        measure: 201.5,
+        referencedTokenId: null,
+      },
+    };
+    const supernovaAlias = {
+      id: 'alias-fast',
+      origin: { sourceType: 'Supernova', id: null, name: null },
+      value: {
+        unit: 'Ms',
+        measure: 201.5,
+        referencedTokenId: figmaDuration.id,
+        referencedToken: figmaDuration,
+      },
+    };
+
+    expect(
+      measureValueToReadableUnit(
+        supernovaAlias.value as any,
+        supernovaAlias as any,
+      ),
+    ).toBe('202ms');
+  });
+
+  test('stops following cyclic Supernova aliases', () => {
+    const firstAlias: any = {
+      id: 'first',
+      origin: { sourceType: 'Supernova', id: null, name: null },
+      value: { unit: 'Ms', measure: 201.5, referencedTokenId: 'second' },
+    };
+    const secondAlias: any = {
+      id: 'second',
+      origin: { sourceType: 'Supernova', id: null, name: null },
+      value: { unit: 'Ms', measure: 201.5, referencedTokenId: 'first', referencedToken: firstAlias },
+    };
+    firstAlias.value.referencedToken = secondAlias;
+
+    expect(
+      measureValueToReadableUnit(firstAlias.value, firstAlias),
     ).toBe('201.5ms');
   });
 });
