@@ -249,10 +249,9 @@ function isFigmaOrigin(origin: any): boolean {
   return origin?.sourceType === "Figma" || origin?.sourceType === "FigmaVariablesPlugin"
 }
 
-/** Origin of the token at the end of the alias chain, or of the token itself when the chain breaks */
 function valueOwnerOrigin(value: MeasureTokenValue, token?: Token, themes?: any[]): any {
   const seen = new Set<MeasureToken>()
-  let owner = themedToken(value.referencedToken, themes)
+  let owner = value.referencedTokenId ? themedToken(value.referencedToken, themes) : undefined
 
   while (owner && !seen.has(owner)) {
     seen.add(owner)

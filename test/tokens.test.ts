@@ -174,6 +174,31 @@ describe('measureValueToReadableUnit', () => {
     },
   );
 
+  test('keeps decimals on a Supernova alias whose Figma target references a missing token, as Cloud does', () => {
+    const figmaDuration = {
+      id: 'figma-fast',
+      origin: { sourceType: 'Figma', id: 'VariableID:1:2', name: 'Fast' },
+      value: { unit: 'Ms', measure: 201.5, referencedTokenId: 'missing' },
+    };
+    const supernovaAlias = {
+      id: 'alias-fast',
+      origin: { sourceType: 'Supernova', id: null, name: null },
+      value: {
+        unit: 'Ms',
+        measure: 201.5,
+        referencedTokenId: figmaDuration.id,
+        referencedToken: figmaDuration,
+      },
+    };
+
+    expect(
+      measureValueToReadableUnit(
+        supernovaAlias.value as any,
+        supernovaAlias as any,
+      ),
+    ).toBe('201.5ms');
+  });
+
   test('rounds Figma variable plugin values', () => {
     const figmaDuration = {
       origin: {
