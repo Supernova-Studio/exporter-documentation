@@ -2,6 +2,12 @@
 
 All notable changes to this exporter are mentioned here in this file.
 
+## [5.12.3] - 2026-12-10
+
+### Ask AI panel removed
+
+- Live documentation no longer shows the `Ask assistant` button or loads the Ask AI chat. This takes back the Ask AI panel added in 5.12.0.
+
 ## [5.12.2] - 2026-12-08
 
 ### Figma timing values
