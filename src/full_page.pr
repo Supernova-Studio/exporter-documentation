@@ -106,10 +106,7 @@
   </div>
   
 </div>
-<!-- .site end -->
-
-{* Ask AI widget, Live environment only *}
-{[ inject "page_body_ask_ai" context page /]}
+<!-- .site end --> 
 
 <!-- JavaScript -->
 {[ inject "page_body_scripts" context page /]}
