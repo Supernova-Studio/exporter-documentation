@@ -2,26 +2,12 @@
 
 All notable changes to this exporter are mentioned here in this file.
 
-## [5.12.3] - 2026-12-10
-
-### Ask AI panel removed
-
-- Live documentation no longer shows the `Ask assistant` button or loads the Ask AI chat. This takes back the Ask AI panel added in 5.12.0.
-
 ## [5.12.2] - 2026-12-08
 
 ### Figma timing values
 
 - Token blocks round millisecond values from Figma to whole numbers, the same way Figma shows them: 201.5 shows as 202ms. This also applies to Supernova aliases of a Figma token.
 - A value typed in Supernova keeps its decimals, including a theme value that overrides a Figma token.
-
-## [5.12.0] - 2026-12-07
-
-### Ask AI panel
-
-- Live documentation shows an `Ask assistant` button to readers the docs server allows to use Ask AI. It opens the Supernova docs agent chat in a floating panel, which stays open while the reader moves between pages. The chat loads only when the panel is first opened.
-- The chat gets its tokens through the docs page, from the docs server's `/ask-ai/token` endpoint. Clicking a docs page in the chat opens that page.
-- The agent URL comes from Pulsar's `docsAgentUrl()`, so the exporter needs Pulsar 2.12.0 or later.
 
 ## [5.11.0] - 2026-12-02
 
