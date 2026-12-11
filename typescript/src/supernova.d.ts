@@ -50,10 +50,11 @@ declare global {
     | "TextCase"
     | "Visibility"
     | "Blur"
+    | "Easing"
 
   type TokenPropertyType = "Number" | "Boolean" | "String" | "Generic"
 
-  type SourceType = "Supernova" | "Figma"
+  type SourceType = "Supernova" | "Figma" | "FigmaVariablesPlugin"
 
   type TextCase = "Original" | "Upper" | "Lower" | "Camel" | "SmallCaps"
 
@@ -154,6 +155,10 @@ declare global {
 
   type FontToken = Token & {
     value: FontTokenValue
+  }
+
+  type EasingToken = Token & {
+    value: EasingTokenValue
   }
 
   //
@@ -295,6 +300,14 @@ declare global {
     text: string
     referencedTokenId: string | null
     referencedToken?: TextToken
+  }
+
+  type EasingTokenValue = (
+    | { type: "Hold" }
+    | { type: "CubicBezier"; x1: number; y1: number; x2: number; y2: number; preset?: string }
+  ) & {
+    referencedTokenId: string | null
+    referencedToken?: EasingToken
   }
 
   //
@@ -555,7 +568,7 @@ declare global {
   //
 
   type SourceOrigin = {
-    source: SourceType
+    sourceType: SourceType
     id: string | null
     name: string | null
   }

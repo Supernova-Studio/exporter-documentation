@@ -12,9 +12,9 @@
     {[ title = configuration.seoTitleOverride /]}
 {[ else ]}
     {[ if (title.count() > 0) ]}
-        {* Add page title to the tab title too *}
+        {* Prepend component/group title to the tab title *}
         {[ if (page.parent && (page.parent.groupBehavior === "Tabs") && (page.parent.title.count() > 0)) ]}
-            {[ title = title.extended("", " | " + page.parent.title) /]}
+            {[ title = title.extended(page.parent.title + ": ", "") /]}
         {[/]}
         {[ title = title.extended(configuration.seoTitlePrefix, configuration.seoTitleSuffix) /]}
     {[/]}

@@ -5,7 +5,7 @@
 {[ if token.tokenType.equals("Color") ]}
     {[ let hexValue = tokenValueToHex(token.value) /]}
     <div class="preview is-color {{ returnSwatchClassnames(token.value) }}" style="background-color: {{ hexValue }};">
-        {[ inject "page_block_token_reference_badge" context token /]}
+        {[ inject "page_block_token_reference_badge" context ({"token": token, "themes": themes}) /]}
         {[ inject "page_block_token_themes_badge" context themes /]}
 
         {[ if (showName) ]}
@@ -14,7 +14,7 @@
             </div>
         {[/]}
         <div class="value {{ (themes && themes.length > 0) ? "theme-value" : "" }}">
-            {[ inject "page_block_token_value" context token /]}
+            {[ inject "page_block_token_value" context ({"token": token, "themes": themes}) /]}
         </div>
     </div>
 
@@ -22,13 +22,13 @@
     <div class="preview fallback">
         {[ inject "page_block_token_themes_badge" context themes /]}
         <div class="name">
-            {[ inject "page_block_token_preview_small" context ({"token": token, "themes": [] }) /]}
+            {[ inject "page_block_token_preview_small" context ({"token": token, "themes": themes }) /]}
             {[ if (token.origin !== null) ]}
                 {{ escapeHtml(token.origin.name.replacing("/", " / ")) }}
             {[ else ]}
                 {{ escapeHtml(token.name.replacing("/", " / ")) }}
             {[/]}
         </div>
-        <div class="value">{[ inject "page_block_token_value" context token /]}</div>
+        <div class="value">{[ inject "page_block_token_value" context ({"token": token, "themes": themes}) /]}</div>
     </div>
 {[/]}

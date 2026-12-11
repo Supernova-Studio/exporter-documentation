@@ -114,10 +114,27 @@
 .token-preview-container-border.large,
 .token-preview-container-radius.large,
 .token-preview-container-blur.large,
-.large .token-preview-container-opacity {
+.large .token-preview-container-opacity,
+.preview > .token-preview-container-easing {
   width: 64px;
   height: 64px;
   max-height: 60%;
+}
+
+.token-preview-container-easing {
+  width: 24px;
+  height: 24px;
+  stroke-width: 1.5px;
+
+  .dots {
+    stroke: var(--colorBorderProminent);
+  }
+}
+
+.preview > .token-preview-container-easing {
+  min-height: 0;
+  margin-bottom: 8px;
+  stroke-width: 2px;
 }
 
 .token-preview-container-blur {

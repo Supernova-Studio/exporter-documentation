@@ -2,6 +2,34 @@
    Content menu tracking
 -------------------------- */
 /**
+ * Navigates to the element a location hash points to. Ids inside markdown blocks carry
+ * the sanitizer's user-content- prefix, so when the browser finds nothing for a plain
+ * hash we resolve the prefixed id and scroll to it ourselves
+ * @param {string} hash - Location hash including the leading "#"
+ */
+function navigateToHash(hash) {
+  let id = hash.replace(/^#/, '');
+  try {
+    id = decodeURIComponent(id);
+  } catch (error) {
+    // Malformed escape sequence, keep the raw value
+  }
+  if (!id) {
+    return;
+  }
+
+  const nativeTarget = document.getElementById(id);
+  const target = nativeTarget || document.getElementById(`user-content-${id}`);
+  if (!target) {
+    return;
+  }
+  if (!nativeTarget) {
+    target.scrollIntoView({ block: 'start', inline: 'nearest' });
+  }
+  navigateToElement(target);
+}
+
+/**
  * Navigates to a specific element on the page, handling elements within tabs
  * @param {(string|HTMLElement)} elementOrHash - Either a hash string (e.g. "#section1") or DOM element to navigate to
  */
@@ -23,7 +51,7 @@ function navigateToElement(elementOrHash) {
         // Find the tab that controls this tab pane — for both classical tabs and accordions
         const tab =
           tabsContainer.querySelector(`.nav-link[href="#${tabPaneId}"]`) ||
-          tabsContainer.querySelector(`a[data-target="#${tabPaneId}"]`);
+          tabsContainer.querySelector(`a[data-bs-target="#${tabPaneId}"]`);
 
         if (tab) {
           // If tab pane is hidden, click the tab to show it
@@ -140,9 +168,14 @@ $(window).on('load', function() {
 
   if (window.location.hash) {
     setTimeout(() => {
-      navigateToElement(window.location.hash);
+      navigateToHash(window.location.hash);
     }, 250);
   }
+
+  // In-page links to prefixed markdown ids do not scroll natively, see navigateToHash
+  $(window).on('hashchange', function() {
+    navigateToHash(window.location.hash);
+  });
 
   // Add preview banner in case the page is loaded in preview mode
   const isPreviewSite =
@@ -151,6 +184,15 @@ $(window).on('load', function() {
     $('#header').prepend(
       '<div class="banner-preview"><div class="content"><div class="message" lang="en"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"></path><circle cx="12" cy="12" r="9"></circle><line x1="12" y1="8" x2="12.01" y2="8"></line><polyline points="11 12 12 12 12 16 13 16"></polyline></svg> <span>This website is a <b>private preview</b> of the changes made to your documentation.</span></div></div></div>'
     );
+    const previewBanner = document.querySelector('#header .banner-preview');
+    const updatePreviewBannerHeight = () => {
+      document.documentElement.style.setProperty(
+        '--previewBannerHeight',
+        `${previewBanner.getBoundingClientRect().height}px`
+      );
+    };
+    updatePreviewBannerHeight();
+    new ResizeObserver(updatePreviewBannerHeight).observe(previewBanner);
   }
 
   const contentNavContainer = document.querySelector('#content-nav');
@@ -623,8 +665,8 @@ async function copySVGTextToClipboard(svgURL) {
 ------------------------------- */
 
 $(function() {
-  $('[data-toggle="tooltip"]').tooltip();
-  $('[data-toggle="popover"]').popover();
+  $('[data-bs-toggle="tooltip"]').tooltip();
+  $('[data-bs-toggle="popover"]').popover();
   $('[data-tooltip="tooltip"]').tooltip();
   const markPrismToolbarButtons = () => {
     $('.code-toolbar > .toolbar button').attr('lang', 'en');

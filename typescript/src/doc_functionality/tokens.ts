@@ -1,5 +1,7 @@
 // --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- ---
 // MARK: - Imports
+import { isNonEmptyString } from './general-utils'
+import { escapeHtml } from './string_utils'
 
 // --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- ---
 // MARK: - Tokens
@@ -118,8 +120,67 @@ export function getFormattedColor(colorValue: ColorTokenValue, forceRgbFormat: b
       return rgbToHex(colorValue.color.r, colorValue.color.g, colorValue.color.b)
     }
   } else {
-    return `rgba(${colorValue.color.r},${colorValue.color.g},${colorValue.color.b},${Number(opacity.toFixed(2))})`
+    // Colors show a one-decimal percent, as Cloud does. Shadows pass customOpacity and keep a 0–1 alpha
+    const alpha = customOpacity === null
+      ? `${Math.round(opacity * 1000) / 10}%`
+      : Number(opacity.toFixed(2))
+    return `rgba(${colorValue.color.r},${colorValue.color.g},${colorValue.color.b},${alpha})`
   }
+}
+
+/**
+ * Tooltip for the reference badge: `Referenced token: <name>` for a plain reference; Cloud's
+ * `Referenced token was not imported` + `Reference: <name>` for a reference to a Figma library that was not imported;
+ * else one line per referenced part of a color (`Color: <name>`, `Opacity: <name>`, `<Part>: <name> (not imported)`, or `<Part>: not imported` with no name),
+ * joined by a newline; null when there is none.
+ * `themes` are the swatch's selected themes: a themed token keeps the base token's `origin`, so the origin comes from the override.
+ * Names are HTML-escaped, since callers print the text straight into a `title` attribute.
+ */
+export function referenceBadgeTooltip(token: any, themes?: any[]): string | null {
+  const value = token?.value
+  if (isNonEmptyString(value?.referencedTokenId)) {
+    return value.referencedToken ? `Referenced token: ${referenceName(value.referencedToken)}` : null
+  }
+  // A reference to a Figma library that was not imported leaves the value plain; only the origin records the reference
+  const origin = swatchOrigin(token, themes)
+  if (origin?.referenceOriginRemote && isNonEmptyString(origin.referenceOriginId)) {
+    const name = escapeHtml(origin.referenceOriginName)
+    return name ? `Referenced token was not imported\nReference: ${name}` : 'Referenced token was not imported'
+  }
+  if (token?.tokenType !== 'Color') return null
+  const lines = [['color', 'Color'], ['opacity', 'Opacity']].flatMap(([part, label]) => {
+    // Pulsar leaves `referencedToken` unset when it cannot find the referenced token
+    if (value?.[part]?.referencedToken) return [`${label}: ${referenceName(value[part].referencedToken)}`]
+    // A part whose reference failed to resolve and has no `referencedTokenId`, as in the SDK's `TokenUtils.failedColorPartReference`;
+    // unlike the SDK, only a part from a library that was not imported counts
+    const failed = origin?.nestedReferences?.[part]
+    if (!failed?.referenceResolutionFailed || !failed.referenceOriginRemote || isNonEmptyString(value?.[part]?.referencedTokenId)) return []
+    const name = escapeHtml(failed.referenceOriginName)
+    return [name ? `${label}: ${name} (not imported)` : `${label}: not imported`]
+  })
+  return lines.length > 0 ? lines.join('\n') : null
+}
+
+/** The origin behind a swatch's value: the override's in the last selected theme that overrides the token, else the token's own */
+function swatchOrigin(token: any, themes?: any[]): any {
+  return themedToken(token, themes)?.origin ?? null
+}
+
+function themedToken(token: any, themes?: any[]): any {
+  for (const theme of [...(themes ?? [])].reverse()) {
+    const override = theme?.overriddenTokens?.find((t: any) => t.id === token?.id)
+    if (override) return override
+  }
+  return token
+}
+
+function referenceName(source: any): string {
+  let name = String(source.name || '')
+  // Short names (e.g. "50", "L1") are ambiguous alone, so prepend the parent group name
+  if (name.length < 4 && source.parent) {
+    name = String(source.parent.name || '') + ' ' + name
+  }
+  return escapeHtml(name) ?? ''
 }
 
 function rgbToHex(r: number, g: number, b:number) {
@@ -176,8 +237,29 @@ function getValueWithPixels(value: number, forceUnit?: boolean): string {
   }
 }
 
-export function measureValueToReadableUnit(value: MeasureTokenValue) {
-  return `${value.measure}${measureTypeIntoReadableUnit(value.unit)}`
+export function measureValueToReadableUnit(value: MeasureTokenValue, token?: Token, themes?: any[]) {
+  const measure = value.unit === "Ms" && isFigmaOrigin(valueOwnerOrigin(value, token, themes))
+    ? Math.round(value.measure)
+    : value.measure
+
+  return `${measure}${measureTypeIntoReadableUnit(value.unit)}`
+}
+
+function isFigmaOrigin(origin: any): boolean {
+  return origin?.sourceType === "Figma" || origin?.sourceType === "FigmaVariablesPlugin"
+}
+
+function valueOwnerOrigin(value: MeasureTokenValue, token?: Token, themes?: any[]): any {
+  const seen = new Set<MeasureToken>()
+  let owner = themedToken(value.referencedToken, themes)
+
+  while (owner && !seen.has(owner)) {
+    seen.add(owner)
+    if (!owner.value?.referencedTokenId) return owner.origin ?? null
+    owner = themedToken(owner.value.referencedToken, themes)
+  }
+
+  return swatchOrigin(token, themes)
 }
 
 function nonNegativeValue(num: number) {
@@ -382,4 +464,54 @@ export function isOptionsToken(tokenType: TokenType): boolean {
 /* Converts decimal opacity to percentage */
 export function decimalOpacityToPercentage(token: MeasureTokenValue): string {
   return `${Math.round(token.measure * 100)}%`
+}
+
+const EASING_PRESET_LABELS: Record<string, string> = {
+  Linear: "Linear",
+  EaseIn: "Ease in",
+  EaseOut: "Ease out",
+  EaseInAndOut: "Ease in and out",
+  EaseInBack: "Ease in back",
+  EaseOutBack: "Ease out back",
+  EaseInAndOutBack: "Ease in and out back",
+}
+
+/** Text that token blocks show for an Easing value */
+export function easingDisplayValue(value: EasingTokenValue): string {
+  if (value.type === "Hold") {
+    return "Hold"
+  }
+
+  // A preset that this exporter does not know has no label, so the numbers show instead
+  const presetLabel = value.preset ? EASING_PRESET_LABELS[value.preset] : undefined
+  if (presetLabel) {
+    return presetLabel
+  }
+
+  const numbers = [value.x1, value.y1, value.x2, value.y2].map((n) => Math.round(n * 1000) / 1000)
+  return `cubic-bezier(${numbers.join(", ")})`
+}
+
+/** Inline SVG preview of an easing curve */
+export function easingCurveSvg(value: EasingTokenValue): string {
+  const grid = [2, 6, 10, 14].flatMap((y) => [2, 6, 10, 14].map((x) => `M${x} ${y}h0`)).join("")
+  const curve = value.type === "Hold" ? "M2 14H14V2" : cubicBezierPath(value)
+
+  return `<svg class="token-preview-container-easing" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path class="dots" d="${grid}" stroke-linecap="round" vector-effect="non-scaling-stroke"/><path d="${curve}" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`
+}
+
+function cubicBezierPath({ x1, y1, x2, y2 }: Extract<EasingTokenValue, { type: "CubicBezier" }>): string {
+  const curveYs = Array.from({ length: 65 }, (_, i) => {
+    const t = i / 64
+    return 3 * (1 - t) ** 2 * t * y1 + 3 * (1 - t) * t ** 2 * y2 + t ** 3
+  })
+
+  // Back presets overshoot 0–1, so the curve is fitted to the box instead of clipped
+  const minY = Math.min(0, ...curveYs)
+  const maxY = Math.max(1, ...curveYs)
+  const roundTo2Decimals = (n: number) => Math.round(n * 100) / 100
+  const toX = (x: number) => roundTo2Decimals(2 + x * 12)
+  const toY = (y: number) => roundTo2Decimals(14 - ((y - minY) / (maxY - minY)) * 12)
+
+  return `M2 ${toY(0)}C${toX(x1)} ${toY(y1)} ${toX(x2)} ${toY(y2)} 14 ${toY(1)}`
 }
