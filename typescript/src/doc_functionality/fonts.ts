@@ -210,7 +210,10 @@ export function extractFontFamiliesFromTokens(tokens: Token[]): { family: string
   
   /** Helper function to generate font weight from variant */
   export function generateFontWeight(variant: string): number {
-    const numericWeight = parseInt(variant);
+    const weightOnly = variant.toLowerCase()
+      .replace(/italic|oblique/g, '')
+      .replace(/[^a-z0-9]/g, '');
+    const numericWeight = parseInt(weightOnly);
     if (!isNaN(numericWeight)) {
       return numericWeight;
     }
@@ -223,13 +226,15 @@ export function extractFontFamiliesFromTokens(tokens: Token[]): { family: string
       normal: 400,
       medium: 500,
       semibold: 600,
+      demibold: 600,
       bold: 700,
       extrabold: 800,
+      ultrabold: 800,
+      heavy: 900,
       black: 900
     };
   
-    const normalizedVariant = variant.toLowerCase().replace(/[^a-z]/g, '');
-    return weightMap[normalizedVariant] || 400;
+    return weightMap[weightOnly] || 400;
   }
   
   /** Helper function to determine font format from URL */

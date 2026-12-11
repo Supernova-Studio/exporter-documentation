@@ -1,6 +1,10 @@
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 
 import {
+  convertFontWeightTokenToCSS,
+  convertSubfamilyToFontStyle,
+  convertSubfamilyToFontWeight,
+  convertTypographyTokenToCSS,
   easingCurveSvg,
   easingDisplayValue,
   getFormattedColor,
@@ -18,6 +22,41 @@ beforeAll(() => {
 
 afterAll(() => {
   delete (globalThis as any).Pulsar;
+});
+
+describe('typography font subfamilies', () => {
+  test.each([
+    ['Regular', '400', 'normal'],
+    ['Medium', '500', 'normal'],
+    ['Bold Italic', '700', 'italic'],
+    ['BoldItalic', '700', 'italic'],
+    ['Semi Bold Italic', '600', 'italic'],
+  ])('converts %s to weight %s and style %s', (subfamily, weight, style) => {
+    expect(convertSubfamilyToFontWeight(subfamily)).toBe(weight);
+    expect(convertSubfamilyToFontStyle(subfamily)).toBe(style);
+  });
+
+  test('converts font weight token CSS for compound subfamilies', () => {
+    expect(convertFontWeightTokenToCSS('Medium Italic')).toBe(
+      'font-weight: 500; font-style: italic',
+    );
+  });
+
+  test('adds explicit font style to typography token CSS', () => {
+    const css = convertTypographyTokenToCSS({
+      value: {
+        fontFamily: { text: 'Inter' },
+        fontWeight: { text: 'Bold Italic' },
+        fontSize: { measure: 16, unit: 'Pixels' },
+        textDecoration: { value: 'Underline' },
+        textCase: { value: 'Original' },
+      },
+    } as any);
+
+    expect(css).toContain('font-weight: 700');
+    expect(css).toContain('font-style: italic');
+    expect(css).toContain('text-decoration: underline');
+  });
 });
 
 // ----- builders mirroring the SDK 2.6 color value shapes ---------------------
