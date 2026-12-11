@@ -341,8 +341,12 @@ export function convertTextDecorationToCSS(textDecoration: TextDecoration): stri
 
 /** Convert subfamily to CSS font weight */
 export function convertSubfamilyToFontWeight(subfamily: string): string {
+  const normalizedSubfamily = subfamily.toLowerCase().replace(/italic|oblique/g, "").replace(/[^a-z0-9]/g, "");
+  if (/^\d+$/.test(normalizedSubfamily)) {
+    return normalizedSubfamily
+  }
 
-  switch (subfamily.toLowerCase()) {
+  switch (normalizedSubfamily) {
     case "thin":
       return "100"
     case "extralight":
@@ -351,19 +355,40 @@ export function convertSubfamilyToFontWeight(subfamily: string): string {
       return "300"
     case "regular":
       return "400"
+    case "normal":
+      return "400"
     case "medium":
       return "500"
     case "semibold":
+    case "demibold":
       return "600"
     case "bold":
       return "700"
     case "extrabold":
+    case "ultrabold":
       return "800"
+    case "heavy":
     case "black":
       return "900"
     default:
       return subfamily
   }
+}
+
+/** Convert subfamily to CSS font style */
+export function convertSubfamilyToFontStyle(subfamily: string): string {
+  if (/oblique/i.test(subfamily)) {
+    return "oblique"
+  }
+  if (/italic/i.test(subfamily)) {
+    return "italic"
+  }
+  return "normal"
+}
+
+/** Convert a font weight token value to CSS weight and style */
+export function convertFontWeightTokenToCSS(fontWeight: string): string {
+  return `font-weight: ${convertSubfamilyToFontWeight(fontWeight)}; font-style: ${convertSubfamilyToFontStyle(fontWeight)}`
 }
 
 export function extendFontFamily(fontFamily: string) {
@@ -379,10 +404,11 @@ export function convertTypographyTokenToCSS(typographyToken: TypographyToken, ma
   let fontSize = normalizeFontSizeCSS(typographyToken.value.fontSize, maxFontSize);
   let textCase = convertTextCaseToTextTransform(typographyToken.value.textCase.value, true);
   let fontWeight = convertSubfamilyToFontWeight(typographyToken.value.fontWeight.text);
+  let fontStyle = convertSubfamilyToFontStyle(typographyToken.value.fontWeight.text);
   let textDecorationCSS = convertTextDecorationToCSS(typographyToken.value.textDecoration.value);
   let extendedFontFamily = extendFontFamily(fontFamily);
 
-  return `font-family: ${extendedFontFamily}; font-weight: ${fontWeight}; font-size: ${fontSize}; text-decoration: ${textDecorationCSS}; ${textCase};`
+  return `font-family: ${extendedFontFamily}; font-weight: ${fontWeight}; font-style: ${fontStyle}; font-size: ${fontSize}; text-decoration: ${textDecorationCSS}; ${textCase};`
 }
 
 export function normalizeFontSizeCSS(fontSize: MeasureTokenValue, maxFontSize: boolean = false) {

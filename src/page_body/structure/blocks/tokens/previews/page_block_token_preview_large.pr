@@ -91,9 +91,10 @@
         {[ inject "page_block_token_themes_badge" context themes /]}
     </div>
 {[ elseif token.tokenType.equals("FontWeight") ]}
+    {[ const fontWeightCSS = convertFontWeightTokenToCSS(token.value.text) /]}
     <div class="preview bordered no-footer">
         {[ inject "page_block_token_reference_badge" context ({"token": token, "themes": themes}) /]}
-        <div class="value-preview" style="font-weight: {{ token.value.text }}">Ag</div>
+        <div class="value-preview" style="{{ fontWeightCSS }}">Ag</div>
         <div class="value-footer">
             {[ inject "page_block_token_value" context ({"token": token, "themes": themes}) /]}
         </div>

@@ -68,7 +68,8 @@
 {[ elseif token.tokenType.equals("FontFamily")]}
     <div class="token-preview-container" style="font-family: {{ extendFontFamily(token.value.text) }}">Ag{[ inject "page_block_token_reference_badge" context ({"token": token, "themes": themes}) /]}{[ inject "page_block_token_themes_badge" context themes /]}</div>
 {[ elseif token.tokenType.equals("FontWeight")]}
-    <div class="token-preview-container" style="font-weight: {{ token.value.text }}">Ag{[ inject "page_block_token_reference_badge" context ({"token": token, "themes": themes}) /]}{[ inject "page_block_token_themes_badge" context themes /]}</div>
+    {[ const fontWeightCSS = convertFontWeightTokenToCSS(token.value.text) /]}
+    <div class="token-preview-container" style="{{ fontWeightCSS }}">Ag{[ inject "page_block_token_reference_badge" context ({"token": token, "themes": themes}) /]}{[ inject "page_block_token_themes_badge" context themes /]}</div>
 {[ elseif token.tokenType.equals("FontSize")]}
     <div class="token-preview-container token-type-typography" style="font-size: {{ normalizeFontSizeCSS(token.value) }}">Ag{[ inject "page_block_token_reference_badge" context ({"token": token, "themes": themes}) /]}{[ inject "page_block_token_themes_badge" context themes /]}</div>
 {[ elseif token.tokenType.equals("LetterSpacing")]}
