@@ -110,7 +110,7 @@ function initAskAi() {
   });
   collapse.addEventListener('click', close);
 
-  // Capture phase, so the open search overlay or dropdown is still marked open when this runs
+  // Capture phase: this runs before the search overlay or a dropdown removes its open class on the same Esc
   window.addEventListener(
     'keydown',
     (event) => {
