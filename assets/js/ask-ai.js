@@ -112,6 +112,26 @@ function initAskAi() {
   });
   collapse.addEventListener('click', close);
 
+  // Capture phase, so the open search overlay or dropdown is still marked open when this runs
+  window.addEventListener(
+    'keydown',
+    (event) => {
+      if (
+        event.key !== 'Escape' ||
+        !root.classList.contains('is-open') ||
+        document.querySelector('.SNSearch.active, .dropdown-menu.show')
+      ) {
+        return;
+      }
+      if (root.contains(document.activeElement)) {
+        close();
+      } else {
+        setOpen(false);
+      }
+    },
+    true,
+  );
+
   window.addEventListener('message', (event) => {
     const message = event.data;
     if (
@@ -156,8 +176,8 @@ function initAskAi() {
     writeFlag(AVAILABLE_KEY, isAvailable);
     if (isAvailable && root.hidden) {
       show();
-    } else if (!isAvailable && !root.classList.contains('is-open')) {
-      // An open chat stays, so the reader is not cut off mid-conversation
+    } else if (!isAvailable) {
+      setOpen(false);
       root.hidden = true;
     }
   });
