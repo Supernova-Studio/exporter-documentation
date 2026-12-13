@@ -22,6 +22,7 @@
     data-agent-url="{{ escapeHtml(askAiAgentUrl) }}"
     data-workspace-id="{{ designSystem.workspaceId }}"
     data-design-system-id="{{ designSystem.id }}"
+    data-page-id="{{ context.persistentId }}"
     lang="en">
     <section class="ask-ai-panel" id="ask-ai-panel" aria-label="Supernova Ask AI" hidden></section>
     <button class="ask-ai-launcher" id="ask-ai-launcher" type="button" aria-controls="ask-ai-panel" aria-expanded="false">

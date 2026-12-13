@@ -69,7 +69,7 @@ function initAskAi() {
     return;
   }
 
-  const { agentUrl, workspaceId, designSystemId } = root.dataset;
+  const { agentUrl, workspaceId, designSystemId, pageId } = root.dataset;
   let embedUrl;
   try {
     embedUrl = new URL('/embed', agentUrl);
@@ -79,6 +79,7 @@ function initAskAi() {
   const agentOrigin = embedUrl.origin;
   embedUrl.searchParams.set('wsId', workspaceId);
   embedUrl.searchParams.set('dsId', designSystemId);
+  embedUrl.searchParams.set('pageId', pageId);
 
   let frame = null;
 
