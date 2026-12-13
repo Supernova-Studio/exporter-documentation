@@ -110,7 +110,7 @@ function initAskAi() {
   });
   collapse.addEventListener('click', close);
 
-  // Capture phase: this runs before the search overlay or a dropdown removes its open class on the same Esc
+  // Capture phase: this runs before the search overlay or a dropdown removes its open class on the same Escape key press
   window.addEventListener(
     'keydown',
     (event) => {
