@@ -77,12 +77,10 @@
   border-radius: var(--askAiRadius);
   bottom: var(--askAiPanelBottom);
   box-shadow: var(--askAiShadow);
-  display: flex;
   // Leaves the top navigation uncovered
   height: min(640px, calc(var(--askAiPanelMax) - var(--topNavHeight, 0px)));
   overflow: hidden;
   position: fixed;
-  max-width: calc(100vw - 2 * var(--askAiGutter));
   right: var(--askAiGutter);
   width: 528px;
   z-index: 1040;
@@ -105,7 +103,6 @@ body:has(.ask-ai.is-open) .cookie-consent-modal {
 .ask-ai-frame {
   border: 0;
   display: block;
-  flex: 1;
   height: 100%;
   width: 100%;
 }

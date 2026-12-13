@@ -62,12 +62,12 @@ function openPage(url) {
 
 function initAskAi() {
   const root = document.getElementById('ask-ai');
+  if (!root) {
+    return;
+  }
   const panel = document.getElementById('ask-ai-panel');
   const launcher = document.getElementById('ask-ai-launcher');
   const collapse = document.getElementById('ask-ai-collapse');
-  if (!root || !panel || !launcher || !collapse) {
-    return;
-  }
 
   const { agentUrl, workspaceId, designSystemId, pageId } = root.dataset;
   let embedUrl;
@@ -96,8 +96,6 @@ function initAskAi() {
     panel.hidden = !isOpen;
     launcher.hidden = isOpen;
     collapse.hidden = !isOpen;
-    launcher.setAttribute('aria-expanded', String(isOpen));
-    collapse.setAttribute('aria-expanded', String(isOpen));
     writeFlag(OPEN_KEY, isOpen);
   }
 
@@ -145,7 +143,7 @@ function initAskAi() {
     }
     if (message.type === 'token-request') {
       requestAskAiToken().then((reply) => {
-        frame.contentWindow?.postMessage(
+        frame.contentWindow.postMessage(
           { source: MESSAGE_SOURCE, version: PROTOCOL_VERSION, ...reply },
           agentOrigin,
         );
