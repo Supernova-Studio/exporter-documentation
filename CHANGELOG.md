@@ -2,7 +2,7 @@
 
 All notable changes to this exporter are mentioned here in this file.
 
-## [5.13.0] - 2026-12-07
+## [5.14.0] - 2026-12-15
 
 ### Footer time zone
 
@@ -13,13 +13,12 @@ All notable changes to this exporter are mentioned here in this file.
 - The export engine only has UTC time zone data, so the exported page holds the UTC date. For local and custom time, a small inline script next to the date rewrites it before the footer is drawn. Without JavaScript, or for an unknown custom time zone, the UTC date stays.
 - Sites pick up the change on their next publish.
 
-## [5.12.0] - 2026-12-07
+## [5.12.2] - 2026-12-08
 
-### Ask AI panel
+### Figma timing values
 
-- Live documentation shows an `Ask assistant` button to readers the docs server allows to use Ask AI. It opens the Supernova docs agent chat in a floating panel, which stays open while the reader moves between pages. The chat loads only when the panel is first opened.
-- The chat gets its tokens through the docs page, from the docs server's `/ask-ai/token` endpoint. Clicking a docs page in the chat opens that page.
-- The agent URL comes from Pulsar's `docsAgentUrl()`, so the exporter needs Pulsar 2.12.0 or later.
+- Token blocks round millisecond values from Figma to whole numbers, the same way Figma shows them: 201.5 shows as 202ms. This also applies to Supernova aliases of a Figma token.
+- A value typed in Supernova keeps its decimals, including a theme value that overrides a Figma token.
 
 ## [5.11.0] - 2026-12-02
 
