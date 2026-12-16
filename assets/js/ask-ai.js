@@ -117,7 +117,9 @@ function initAskAi() {
       if (
         event.key !== 'Escape' ||
         !root.classList.contains('is-open') ||
-        document.querySelector('.SNSearch.active, .dropdown-menu.show')
+        document.querySelector('.SNSearch.active, .dropdown-menu.show') ||
+        // The dropdowns of a Storybook playground are inside its shadow root
+        document.activeElement?.shadowRoot?.querySelector('[role="listbox"]:not([hidden])')
       ) {
         return;
       }
