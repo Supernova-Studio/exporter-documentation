@@ -424,7 +424,7 @@
         "label": "Custom time zone",
         "description": "Used when the time zone above is set to Custom. Enter a time zone name from the IANA list, such as Europe/Stockholm or America/New_York. If the name is not recognized, the date is shown in UTC.",
         "category": "Footer",
-        "default": "e.g. Europe/Stockholm",
+        "default": "Etc/UTC",
         "isMultiline": false,
         "inputType": "plain"
       },
