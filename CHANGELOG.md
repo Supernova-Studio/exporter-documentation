@@ -2,7 +2,7 @@
 
 All notable changes to this exporter are mentioned here in this file.
 
-## [5.14.0] - 2026-12-15
+## [5.15.0] - 2026-12-19
 
 ### Footer time zone
 
