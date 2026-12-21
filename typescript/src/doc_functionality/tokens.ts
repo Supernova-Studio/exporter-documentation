@@ -341,45 +341,42 @@ export function convertTextDecorationToCSS(textDecoration: TextDecoration): stri
 
 /** Convert subfamily to CSS font weight */
 export function convertSubfamilyToFontWeight(subfamily: string): string {
+  const weightName = subfamily.toLowerCase().replace(/italic|oblique/g, "").replace(/[^a-z]/g, "")
+  const namedWeight = fontWeightsByName[weightName]
+  if (namedWeight) {
+    return namedWeight
+  }
   const numericWeight = subfamily.trim().match(/^\d+(\.\d+)?/)
   if (numericWeight) {
     return numericWeight[0]
   }
-  const normalizedSubfamily = subfamily.toLowerCase().replace(/italic|oblique/g, "").replace(/[^a-z]/g, "");
+  return subfamily.replace(/italic|oblique/gi, "").trim() === "" ? "400" : subfamily
+}
 
-  switch (normalizedSubfamily) {
-    case "thin":
-    case "hairline":
-      return "100"
-    case "extralight":
-    case "ultralight":
-      return "200"
-    case "light":
-      return "300"
-    case "":
-    case "regular":
-    case "normal":
-    case "book":
-      return "400"
-    case "medium":
-      return "500"
-    case "semibold":
-    case "demibold":
-      return "600"
-    case "bold":
-      return "700"
-    case "extrabold":
-    case "ultrabold":
-      return "800"
-    case "heavy":
-    case "black":
-      return "900"
-    case "extrablack":
-    case "ultrablack":
-      return "950"
-    default:
-      return subfamily
-  }
+const fontWeightsByName: Record<string, string> = {
+  thin: "100",
+  hairline: "100",
+  extrathin: "100",
+  ultrathin: "100",
+  extralight: "200",
+  ultralight: "200",
+  light: "300",
+  semilight: "350",
+  demilight: "350",
+  regular: "400",
+  normal: "400",
+  book: "400",
+  roman: "400",
+  medium: "500",
+  semibold: "600",
+  demibold: "600",
+  bold: "700",
+  extrabold: "800",
+  ultrabold: "800",
+  heavy: "900",
+  black: "900",
+  extrablack: "950",
+  ultrablack: "950",
 }
 
 export function convertSubfamilyToFontStyle(subfamily: string): string {

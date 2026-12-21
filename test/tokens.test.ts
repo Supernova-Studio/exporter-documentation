@@ -41,6 +41,10 @@ describe('typography font subfamilies', () => {
     ['100 Thin', '100', 'normal'],
     ['700italic', '700', 'italic'],
     ['350.5', '350.5', 'normal'],
+    ['85 Heavy', '900', 'normal'],
+    ['45 Book', '400', 'normal'],
+    ['55 Roman', '400', 'normal'],
+    ['Semi Light', '350', 'normal'],
   ])('converts %s to weight %s and style %s', (subfamily, weight, style) => {
     expect(convertSubfamilyToFontWeight(subfamily)).toBe(weight);
     expect(convertSubfamilyToFontStyle(subfamily)).toBe(style);

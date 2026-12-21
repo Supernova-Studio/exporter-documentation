@@ -64,9 +64,9 @@
     </div>
 {[ elseif token.tokenType.equals("Typography")]}
     {[ const typographyCSS = convertTypographyTokenToCSS(token) /]}
-    <div class="token-preview-container token-type-typography" style="{{ typographyCSS }}">Ag{[ inject "page_block_token_reference_badge" context ({"token": token, "themes": themes}) /]}{[ inject "page_block_token_themes_badge" context themes /]}</div>
+    <div class="token-preview-container token-type-typography" style="{{ escapeHtml(typographyCSS) }}">Ag{[ inject "page_block_token_reference_badge" context ({"token": token, "themes": themes}) /]}{[ inject "page_block_token_themes_badge" context themes /]}</div>
 {[ elseif token.tokenType.equals("FontFamily")]}
-    <div class="token-preview-container" style="font-family: {{ extendFontFamily(token.value.text) }}">Ag{[ inject "page_block_token_reference_badge" context ({"token": token, "themes": themes}) /]}{[ inject "page_block_token_themes_badge" context themes /]}</div>
+    <div class="token-preview-container" style="font-family: {{ escapeHtml(extendFontFamily(token.value.text)) }}">Ag{[ inject "page_block_token_reference_badge" context ({"token": token, "themes": themes}) /]}{[ inject "page_block_token_themes_badge" context themes /]}</div>
 {[ elseif token.tokenType.equals("FontWeight")]}
     {[ const fontWeightCSS = convertFontWeightTokenToCSS(token.value.text) /]}
     <div class="token-preview-container" style="{{ escapeHtml(fontWeightCSS) }}">Ag{[ inject "page_block_token_reference_badge" context ({"token": token, "themes": themes}) /]}{[ inject "page_block_token_themes_badge" context themes /]}</div>
