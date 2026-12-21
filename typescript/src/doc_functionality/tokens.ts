@@ -375,7 +375,6 @@ export function convertSubfamilyToFontWeight(subfamily: string): string {
   }
 }
 
-/** Convert subfamily to CSS font style */
 export function convertSubfamilyToFontStyle(subfamily: string): string {
   if (/oblique/i.test(subfamily)) {
     return "oblique"
