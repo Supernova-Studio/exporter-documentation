@@ -45,6 +45,9 @@ describe('typography font subfamilies', () => {
     ['45 Book', '400', 'normal'],
     ['55 Roman', '400', 'normal'],
     ['Semi Light', '350', 'normal'],
+    ['SemiboldIt', '600', 'italic'],
+    ['It', '400', 'italic'],
+    ['粗体', '粗体', 'normal'],
   ])('converts %s to weight %s and style %s', (subfamily, weight, style) => {
     expect(convertSubfamilyToFontWeight(subfamily)).toBe(weight);
     expect(convertSubfamilyToFontStyle(subfamily)).toBe(style);

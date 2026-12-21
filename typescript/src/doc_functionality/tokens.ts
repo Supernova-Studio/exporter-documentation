@@ -341,7 +341,7 @@ export function convertTextDecorationToCSS(textDecoration: TextDecoration): stri
 
 /** Convert subfamily to CSS font weight */
 export function convertSubfamilyToFontWeight(subfamily: string): string {
-  const weightName = subfamily.toLowerCase().replace(/italic|oblique/g, "").replace(/[^a-z]/g, "")
+  const { weightName } = parseSubfamily(subfamily)
   const namedWeight = fontWeightsByName[weightName]
   if (namedWeight) {
     return namedWeight
@@ -350,7 +350,20 @@ export function convertSubfamilyToFontWeight(subfamily: string): string {
   if (numericWeight) {
     return numericWeight[0]
   }
-  return subfamily.replace(/italic|oblique/gi, "").trim() === "" ? "400" : subfamily
+  return weightName === "" && !/[^a-z\s]/i.test(subfamily) ? "400" : subfamily
+}
+
+function parseSubfamily(subfamily: string): { weightName: string; slant: "italic" | "oblique" | "normal" } {
+  const lowercased = subfamily.toLowerCase()
+  const letters = lowercased.replace(/italic|oblique/g, "").replace(/[^a-z]/g, "")
+  const adobeWeightName = letters.endsWith("it") ? letters.slice(0, -2) : undefined
+  const hasAdobeItalicSuffix =
+    adobeWeightName !== undefined && (adobeWeightName === "" || adobeWeightName in fontWeightsByName)
+  const weightName = hasAdobeItalicSuffix ? adobeWeightName : letters
+  if (lowercased.includes("oblique")) {
+    return { weightName, slant: "oblique" }
+  }
+  return { weightName, slant: lowercased.includes("italic") || hasAdobeItalicSuffix ? "italic" : "normal" }
 }
 
 const fontWeightsByName: Record<string, string> = {
@@ -380,13 +393,7 @@ const fontWeightsByName: Record<string, string> = {
 }
 
 export function convertSubfamilyToFontStyle(subfamily: string): string {
-  if (/oblique/i.test(subfamily)) {
-    return "oblique"
-  }
-  if (/italic/i.test(subfamily)) {
-    return "italic"
-  }
-  return "normal"
+  return parseSubfamily(subfamily).slant
 }
 
 /** Convert a font weight token value to CSS weight and style */
