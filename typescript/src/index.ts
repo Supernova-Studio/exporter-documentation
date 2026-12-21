@@ -58,6 +58,7 @@ import {
   normalizeStringForSearch,
 } from './doc_functionality/string_utils';
 import {
+  convertFontWeightTokenToCSS,
   convertTypographyTokenToCSS,
   formattedTokenGroupHeader,
   fullTokenGroupName,
@@ -234,6 +235,10 @@ Pulsar.registerFunction('typographyDescription', typographyDescription);
 Pulsar.registerFunction(
   'convertTypographyTokenToCSS',
   convertTypographyTokenToCSS,
+);
+Pulsar.registerFunction(
+  'convertFontWeightTokenToCSS',
+  convertFontWeightTokenToCSS,
 );
 Pulsar.registerFunction('getFormattedColor', getFormattedColor);
 Pulsar.registerFunction('referenceBadgeTooltip', referenceBadgeTooltip);

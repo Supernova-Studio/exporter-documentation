@@ -1,3 +1,4 @@
+import { convertSubfamilyToFontWeight } from './tokens'
 // --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- ---
 // MARK: - Types
 
@@ -210,26 +211,8 @@ export function extractFontFamiliesFromTokens(tokens: Token[]): { family: string
   
   /** Helper function to generate font weight from variant */
   export function generateFontWeight(variant: string): number {
-    const numericWeight = parseInt(variant);
-    if (!isNaN(numericWeight)) {
-      return numericWeight;
-    }
-    
-    const weightMap: Record<string, number> = {
-      thin: 100,
-      extralight: 200,
-      light: 300,
-      regular: 400,
-      normal: 400,
-      medium: 500,
-      semibold: 600,
-      bold: 700,
-      extrabold: 800,
-      black: 900
-    };
-  
-    const normalizedVariant = variant.toLowerCase().replace(/[^a-z]/g, '');
-    return weightMap[normalizedVariant] || 400;
+    const numericWeight = parseInt(convertSubfamilyToFontWeight(variant));
+    return isNaN(numericWeight) ? 400 : numericWeight;
   }
   
   /** Helper function to determine font format from URL */

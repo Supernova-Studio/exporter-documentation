@@ -91,9 +91,10 @@
         {[ inject "page_block_token_themes_badge" context themes /]}
     </div>
 {[ elseif token.tokenType.equals("FontWeight") ]}
+    {[ const fontWeightCSS = convertFontWeightTokenToCSS(token.value.text) /]}
     <div class="preview bordered no-footer">
         {[ inject "page_block_token_reference_badge" context ({"token": token, "themes": themes}) /]}
-        <div class="value-preview" style="font-weight: {{ token.value.text }}">Ag</div>
+        <div class="value-preview" style="{{ escapeHtml(fontWeightCSS) }}">Ag</div>
         <div class="value-footer">
             {[ inject "page_block_token_value" context ({"token": token, "themes": themes}) /]}
         </div>
@@ -103,7 +104,7 @@
     {[ const typographyCSS = convertTypographyTokenToCSS(token) /]}
     <div class="preview bordered preview-typography">
         {[ inject "page_block_token_reference_badge" context ({"token": token, "themes": themes}) /]}
-        <div class="value-preview" style="{{ typographyCSS }}">Ag</div>
+        <div class="value-preview" style="{{ escapeHtml(typographyCSS) }}">Ag</div>
         <div class="value-footer">
             {[ inject "page_block_token_value" context ({"token": token, "themes": themes}) /]}
         </div>
@@ -130,7 +131,7 @@
 {[ elseif token.tokenType.equals("FontFamily")]}
     <div class="preview bordered">
         {[ inject "page_block_token_reference_badge" context ({"token": token, "themes": themes}) /]}
-        <div class="value-preview" style="font-family: {{ extendFontFamily(token.value.text) }}">Ag</div>
+        <div class="value-preview" style="font-family: {{ escapeHtml(extendFontFamily(token.value.text)) }}">Ag</div>
         <div class="value-footer">
             {[ inject "page_block_token_value" context ({"token": token, "themes": themes}) /]}
         </div>

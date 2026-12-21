@@ -1,6 +1,10 @@
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 
 import {
+  convertFontWeightTokenToCSS,
+  convertSubfamilyToFontStyle,
+  convertSubfamilyToFontWeight,
+  convertTypographyTokenToCSS,
   easingCurveSvg,
   easingDisplayValue,
   getFormattedColor,
@@ -18,6 +22,63 @@ beforeAll(() => {
 
 afterAll(() => {
   delete (globalThis as any).Pulsar;
+});
+
+describe('typography font subfamilies', () => {
+  test.each([
+    ['Regular', '400', 'normal'],
+    ['Medium', '500', 'normal'],
+    ['Bold Italic', '700', 'italic'],
+    ['BoldItalic', '700', 'italic'],
+    ['Semi Bold Italic', '600', 'italic'],
+    ['Demi Bold', '600', 'normal'],
+    ['Ultra Bold', '800', 'normal'],
+    ['Heavy Oblique', '900', 'oblique'],
+    ['Ultra Light', '200', 'normal'],
+    ['Book', '400', 'normal'],
+    ['Extra Black', '950', 'normal'],
+    ['Italic', '400', 'italic'],
+    ['100 Thin', '100', 'normal'],
+    ['700italic', '700', 'italic'],
+    ['350.5', '350.5', 'normal'],
+    ['85 Heavy', '900', 'normal'],
+    ['45 Book', '400', 'normal'],
+    ['55 Roman', '400', 'normal'],
+    ['Semi Light', '350', 'normal'],
+    ['SemiboldIt', '600', 'italic'],
+    ['It', '400', 'italic'],
+    ['粗体', '400', 'normal'],
+    ['56 Italic', '400', 'italic'],
+    ['350 Book', '350', 'normal'],
+    ['Demi', '600', 'normal'],
+    ['Constructor', '400', 'normal'],
+    ['Bold; position: fixed', '400', 'normal'],
+  ])('converts %s to weight %s and style %s', (subfamily, weight, style) => {
+    expect(convertSubfamilyToFontWeight(subfamily)).toBe(weight);
+    expect(convertSubfamilyToFontStyle(subfamily)).toBe(style);
+  });
+
+  test('converts font weight token CSS for compound subfamilies', () => {
+    expect(convertFontWeightTokenToCSS('Medium Italic')).toBe(
+      'font-weight: 500; font-style: italic',
+    );
+  });
+
+  test('adds explicit font style to typography token CSS', () => {
+    const css = convertTypographyTokenToCSS({
+      value: {
+        fontFamily: { text: 'Inter' },
+        fontWeight: { text: 'Bold Italic' },
+        fontSize: { measure: 16, unit: 'Pixels' },
+        textDecoration: { value: 'Underline' },
+        textCase: { value: 'Original' },
+      },
+    } as any);
+
+    expect(css).toContain('font-weight: 700');
+    expect(css).toContain('font-style: italic');
+    expect(css).toContain('text-decoration: underline');
+  });
 });
 
 // ----- builders mirroring the SDK 2.6 color value shapes ---------------------
