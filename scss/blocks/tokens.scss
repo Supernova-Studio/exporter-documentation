@@ -114,8 +114,7 @@
 .token-preview-container-border.large,
 .token-preview-container-radius.large,
 .token-preview-container-blur.large,
-.large .token-preview-container-opacity,
-.preview > .token-preview-container-easing {
+.large .token-preview-container-opacity {
   width: 64px;
   height: 64px;
   max-height: 60%;
@@ -132,9 +131,17 @@
 }
 
 .preview > .token-preview-container-easing {
-  min-height: 0;
+  width: 64px;
+  height: 64px;
+  flex-shrink: 0;
   margin-bottom: 8px;
   stroke-width: 2px;
+}
+
+.token-previews .preview > .token-preview-container-easing {
+  width: 32px;
+  height: 32px;
+  margin-bottom: 4px;
 }
 
 .token-preview-container-blur {
@@ -429,6 +436,14 @@
   position: relative;
   border-radius: var(--borderRadiusDefault);
 
+  &:has(> .token-preview-container-easing) {
+    height: auto;
+    justify-content: flex-start;
+    padding: 12px 12px 8px;
+    line-height: 16px;
+    text-align: center;
+  }
+
   &.no-footer {
     .value-preview {
       margin-bottom: 0;
@@ -481,6 +496,21 @@
       -ms-overflow-style: none;  /* IE and Edge */
       scrollbar-width: none;  /* Firefox */
     }
+  }
+}
+
+.content-block--token-container .grid:has(.preview > .token-preview-container-easing) {
+  > div > div.preview {
+    height: auto;
+    min-height: 120px;
+  }
+
+  > div > div.preview:not(:has(> .token-preview-container-easing)) {
+    contain: size;
+  }
+
+  .token-previews .preview {
+    flex-grow: 1;
   }
 }
 
