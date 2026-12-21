@@ -8,7 +8,7 @@ All notable changes to this exporter are mentioned here in this file.
 
 - The curve no longer shrinks when the value wraps, and it sits at the same distance below the top of every tile, with one swatch or more.
 - A long value wraps below the curve, centered, with space on both sides. When the value needs more room, the tile grows instead of shrinking the curve.
-- In a Grid block that holds Easing tokens, every tile in a row takes the height of the tallest tile, so tiles of other types grow beside a tall Easing tile.
+- In a Grid block that holds Easing tokens, every tile in a row takes the height of the tallest tile, so a tile of another type in the same row as a tall Easing tile grows to its height.
 
 ## [5.12.2] - 2026-12-08
 
