@@ -31,6 +31,16 @@ describe('typography font subfamilies', () => {
     ['Bold Italic', '700', 'italic'],
     ['BoldItalic', '700', 'italic'],
     ['Semi Bold Italic', '600', 'italic'],
+    ['Demi Bold', '600', 'normal'],
+    ['Ultra Bold', '800', 'normal'],
+    ['Heavy Oblique', '900', 'oblique'],
+    ['Ultra Light', '200', 'normal'],
+    ['Book', '400', 'normal'],
+    ['Extra Black', '950', 'normal'],
+    ['Italic', '400', 'italic'],
+    ['100 Thin', '100', 'normal'],
+    ['700italic', '700', 'italic'],
+    ['350.5', '350.5', 'normal'],
   ])('converts %s to weight %s and style %s', (subfamily, weight, style) => {
     expect(convertSubfamilyToFontWeight(subfamily)).toBe(weight);
     expect(convertSubfamilyToFontStyle(subfamily)).toBe(style);
