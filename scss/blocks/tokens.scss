@@ -442,6 +442,7 @@
     padding: 12px 12px 8px;
     line-height: 16px;
     text-align: center;
+    overflow-wrap: anywhere;
   }
 
   &.no-footer {
@@ -509,8 +510,14 @@
     contain: size;
   }
 
-  .token-previews .preview {
-    flex-grow: 1;
+  .token-previews {
+    display: grid;
+    grid-auto-rows: 1fr;
+
+    .preview {
+      height: auto;
+      min-height: 68px;
+    }
   }
 }
 
