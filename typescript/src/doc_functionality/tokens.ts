@@ -341,16 +341,11 @@ export function convertTextDecorationToCSS(textDecoration: TextDecoration): stri
 
 /** Convert subfamily to CSS font weight */
 export function convertSubfamilyToFontWeight(subfamily: string): string {
-  const { weightName } = parseSubfamily(subfamily)
-  const namedWeight = fontWeightsByName[weightName]
-  if (namedWeight) {
-    return namedWeight
+  const numericPrefix = subfamily.trim().match(/^\d+(\.\d+)?/)
+  if (numericPrefix && Number(numericPrefix[0]) >= 100 && Number(numericPrefix[0]) <= 1000) {
+    return numericPrefix[0]
   }
-  const numericWeight = subfamily.trim().match(/^\d+(\.\d+)?/)
-  if (numericWeight) {
-    return numericWeight[0]
-  }
-  return weightName === "" && !/[^a-z\s]/i.test(subfamily) ? "400" : subfamily
+  return fontWeightsByName.get(parseSubfamily(subfamily).weightName) ?? "400"
 }
 
 function parseSubfamily(subfamily: string): { weightName: string; slant: "italic" | "oblique" | "normal" } {
@@ -358,7 +353,7 @@ function parseSubfamily(subfamily: string): { weightName: string; slant: "italic
   const letters = lowercased.replace(/italic|oblique/g, "").replace(/[^a-z]/g, "")
   const adobeWeightName = letters.endsWith("it") ? letters.slice(0, -2) : undefined
   const hasAdobeItalicSuffix =
-    adobeWeightName !== undefined && (adobeWeightName === "" || adobeWeightName in fontWeightsByName)
+    adobeWeightName !== undefined && (adobeWeightName === "" || fontWeightsByName.has(adobeWeightName))
   const weightName = hasAdobeItalicSuffix ? adobeWeightName : letters
   if (lowercased.includes("oblique")) {
     return { weightName, slant: "oblique" }
@@ -366,31 +361,34 @@ function parseSubfamily(subfamily: string): { weightName: string; slant: "italic
   return { weightName, slant: lowercased.includes("italic") || hasAdobeItalicSuffix ? "italic" : "normal" }
 }
 
-const fontWeightsByName: Record<string, string> = {
-  thin: "100",
-  hairline: "100",
-  extrathin: "100",
-  ultrathin: "100",
-  extralight: "200",
-  ultralight: "200",
-  light: "300",
-  semilight: "350",
-  demilight: "350",
-  regular: "400",
-  normal: "400",
-  book: "400",
-  roman: "400",
-  medium: "500",
-  semibold: "600",
-  demibold: "600",
-  bold: "700",
-  extrabold: "800",
-  ultrabold: "800",
-  heavy: "900",
-  black: "900",
-  extrablack: "950",
-  ultrablack: "950",
-}
+const fontWeightsByName = new Map<string, string>([
+  ["thin", "100"],
+  ["hairline", "100"],
+  ["extrathin", "100"],
+  ["ultrathin", "100"],
+  ["extralight", "200"],
+  ["ultralight", "200"],
+  ["light", "300"],
+  ["semilight", "350"],
+  ["demilight", "350"],
+  ["regular", "400"],
+  ["normal", "400"],
+  ["book", "400"],
+  ["roman", "400"],
+  ["medium", "500"],
+  ["semibold", "600"],
+  ["demibold", "600"],
+  ["demi", "600"],
+  ["bold", "700"],
+  ["extrabold", "800"],
+  ["ultrabold", "800"],
+  ["heavy", "900"],
+  ["black", "900"],
+  ["extraheavy", "950"],
+  ["ultraheavy", "950"],
+  ["extrablack", "950"],
+  ["ultrablack", "950"],
+])
 
 export function convertSubfamilyToFontStyle(subfamily: string): string {
   return parseSubfamily(subfamily).slant
