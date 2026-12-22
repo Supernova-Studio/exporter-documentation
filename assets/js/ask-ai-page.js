@@ -252,6 +252,8 @@ export function initPageFrame({ widget, isChatLoaded, onPage }) {
   // `page_head.pr` calls this function, so that links work while the page's scripts still load
   function forwardLinks(page) {
     page.navigation.addEventListener('navigate', (event) => {
+      // The page's own link loads it again with no call of `open`
+      wholeTabUrl = undefined;
       if (
         event.navigationType === 'push' &&
         event.downloadRequest === null &&

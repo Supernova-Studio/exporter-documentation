@@ -325,6 +325,19 @@ describe('Page frame', () => {
     expect(outer.location.replace).toHaveBeenLastCalledWith(`${ORIGIN}/latest/button`)
   })
 
+  test('opens the shown page in the whole tab when its own link needs sign-in after a download', async () => {
+    vi.stubGlobal('fetch', () => Promise.reject())
+    outer.location.replace = vi.fn()
+    const button = showButtonPage()
+    button.navigation = new EventTarget()
+    frame.askAiForwardLinks(button)
+    await follow('/files/a.zip')
+    button.navigation.dispatchEvent(Object.assign(new Event('navigate'), { navigationType: 'replace' }))
+    frame.contentDocument = null
+    frame.dispatchEvent(new Event('load'))
+    expect(outer.location.replace).toHaveBeenLastCalledWith(`${ORIGIN}/latest/button`)
+  })
+
   test('leaves the reader on a later link to another site while a version is checked', async () => {
     let answer = () => {}
     vi.stubGlobal('fetch', () => new Promise((_, reject) => (answer = reject)))
