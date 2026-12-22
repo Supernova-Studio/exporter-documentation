@@ -157,6 +157,42 @@ describe('Page frame', () => {
     expect(button.stop).toHaveBeenCalledOnce()
   })
 
+  test('scrolls to a section without a reload after Back stops a page that still loads', () => {
+    const button = showButtonPage()
+    follow('/latest/input')
+    back()
+    follow('/latest/button#usage')
+    expect(button.location.reload).not.toHaveBeenCalled()
+    expect(button.location.hash).toBe('#usage')
+  })
+
+  test('restores the position when the reader scrolls the page that they leave with Back', () => {
+    showButtonPage().scrollY = 900
+    follow('/latest/input')
+    const input = commit('/latest/input')
+    announce()
+    back()
+    input.dispatchEvent(new Event('wheel'))
+    const button = commit('/latest/button')
+    announce()
+    expect(button.scrollY).toBe(900)
+  })
+
+  test('restores the position when the page that the reader leaves loads during a version check', async () => {
+    vi.stubGlobal('fetch', async () => ({ text: async () => '' }))
+    vi.stubGlobal('DOMParser', class { parseFromString = () => ({ querySelector: () => ({ dataset: {} }) }) })
+    showButtonPage().scrollY = 900
+    await follow('/v2/button')
+    commit('/v2/button')
+    announce()
+    back()
+    frame.dispatchEvent(new Event('load'))
+    await vi.runAllTimersAsync()
+    const button = commit('/latest/button')
+    announce()
+    expect(button.scrollY).toBe(900)
+  })
+
   test('restores the position after the scroll to a heading in a tab', () => {
     const button = showButtonPage()
     follow('/latest/button#usage')
@@ -253,8 +289,40 @@ describe('Page frame', () => {
     frame.contentDocument = null
     frame.dispatchEvent(new Event('load'))
     frame.dispatchEvent(new Event('load'))
-    expect(outer.location.search).toBe('?reload')
+    expect(outer.location.href).toBe(`${ORIGIN}/latest/button`)
     expect(outer.location.replace.mock.calls).toEqual(Array(2).fill([`${ORIGIN}/latest/input#usage`]))
+  })
+
+  test('changes the address before the open page loads again in the whole tab', () => {
+    showButtonPage()
+    outer.location.replace = vi.fn()
+    follow('/latest/button')
+    frame.contentDocument = null
+    frame.dispatchEvent(new Event('load'))
+    expect(outer.location.search).toBe('?reload')
+    expect(outer.location.replace).toHaveBeenCalledWith(`${ORIGIN}/latest/button`)
+  })
+
+  test('shows the address of the open page after links that the server answers with a download', async () => {
+    vi.stubGlobal('fetch', () => Promise.reject())
+    outer.location.replace = vi.fn()
+    showButtonPage()
+    for (const url of ['/files/a.zip', '/files/b.zip']) {
+      await follow(url)
+      expect(outer.location.href).toBe(`${ORIGIN}/latest/button`)
+      expect(outer.location.replace).toHaveBeenLastCalledWith(`${ORIGIN}${url}`)
+    }
+  })
+
+  test('opens the shown page in the whole tab when it needs sign-in after Back from a download', async () => {
+    vi.stubGlobal('fetch', () => Promise.reject())
+    outer.location.replace = vi.fn()
+    showButtonPage()
+    await follow('/files/a.zip')
+    back()
+    frame.contentDocument = null
+    frame.dispatchEvent(new Event('load'))
+    expect(outer.location.replace).toHaveBeenLastCalledWith(`${ORIGIN}/latest/button`)
   })
 
   test('leaves the reader on a later link to another site while a version is checked', async () => {

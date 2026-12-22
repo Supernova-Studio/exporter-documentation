@@ -185,11 +185,13 @@ export function initPageFrame({ widget, isChatLoaded, onPage }) {
   }
 
   function openWholeTab() {
-    const { search, href } = window.location;
     // A sign-in page can load twice in the frame, and the address is changed by then
-    wholeTabUrl = (search === '?reload' && wholeTabUrl) || href;
-    // `replace` with the address of the tab would open in the frame again, or only scroll to the hash
-    changeAddress('?reload');
+    if (!wholeTabUrl) {
+      wholeTabUrl = window.location.href;
+      // `replace` with the address of the tab would open in the frame again, or only scroll to the hash.
+      // After a download the tab stays on the shown page
+      changeAddress(getPath(window.location) === shownPath ? '?reload' : shownPath);
+    }
     window.location.replace(wholeTabUrl);
   }
 
@@ -228,7 +230,12 @@ export function initPageFrame({ widget, isChatLoaded, onPage }) {
     }
     restoreScrollY();
     for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown']) {
-      page.addEventListener(type, () => setScrollYToRestore(undefined));
+      page.addEventListener(type, () => {
+        // While Back loads a page, the reader still scrolls the page that they leave
+        if (openPath === shownPath) {
+          setScrollYToRestore(undefined);
+        }
+      });
     }
     if (!widget.contains(document.activeElement)) {
       page.focus();
@@ -282,6 +289,8 @@ export function initPageFrame({ widget, isChatLoaded, onPage }) {
   function stopLoading() {
     if (openPath !== shownPath) {
       openPath = shownPath;
+      leftDocument = undefined;
+      wholeTabUrl = undefined;
       isReadingVersion = false;
       openCount++;
       frame?.contentWindow.stop();
@@ -289,6 +298,7 @@ export function initPageFrame({ widget, isChatLoaded, onPage }) {
   }
 
   async function open(url) {
+    wholeTabUrl = undefined;
     const path = getPath(new URL(url));
     if (path === shownPath && isShownPageOpen()) {
       stopLoading();
@@ -338,8 +348,11 @@ export function initPageFrame({ widget, isChatLoaded, onPage }) {
       // Null for a page of another site, such as sign-in
       const loaded = frame.contentDocument;
       if (loaded && loaded === shownDocument) {
-        restoreScrollY();
-        restoreAfterHeading(550);
+        // The page that the reader leaves can finish loading while another version is checked
+        if (openPath === shownPath) {
+          restoreScrollY();
+          restoreAfterHeading(550);
+        }
       } else if (!isReadingVersion && loaded !== leftDocument && !loaded?.querySelector('[data-opens-in-frame]')) {
         openWholeTab();
       }
