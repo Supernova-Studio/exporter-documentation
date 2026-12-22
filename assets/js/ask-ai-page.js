@@ -29,19 +29,26 @@ export function openUrl(url) {
   }
 }
 
+// The key is `P` with Caps Lock on, and undefined when the browser fills in a form
+export function isLetterKey({ key, shiftKey }, letter) {
+  return key?.toLowerCase() === letter && !shiftKey;
+}
+
 // Printed from the first document, the framed page can lose half a line of text at a page break
 export function printFramedPage(event, pageDocument) {
   // Null while the frame changes pages
   const page = pageDocument.defaultView;
   // On a Mac, Control+P moves the cursor up, and Cmd+P prints
-  const isPrintKey = event.key === 'p' && (/Mac/.test(navigator.platform) ? event.metaKey : event.ctrlKey);
+  const hasModifier = /Mac/.test(navigator.platform) ? event.metaKey : event.ctrlKey;
+  const isPrintKey = isLetterKey(event, 'p') && hasModifier;
   if (page && page !== window && isPrintKey) {
     event.preventDefault();
     page.print();
   }
 }
 
-// Whether a page change that starts in the first document opens in the frame
+// Whether the frame opens the page of a `navigate` event on the first document. Links in the framed page are repeated
+// there by `forwardLinks`
 export function opensInFrame(event, { currentUrl, hasFrame, isChatLoaded }) {
   const { destination, navigationType } = event;
   if (!event.canIntercept || event.downloadRequest !== null || event.formData) {
@@ -182,8 +189,8 @@ export function initPageFrame({ widget, isChatLoaded, onPage }) {
 
   function openWholeTab() {
     const url = window.location.href;
-    // `replace` with only a new hash scrolls instead of loading the page, so the path or query is changed first
-    changeAddress('?');
+    // `replace` with the address of the tab only scrolls when it has a hash, so the query is changed first
+    changeAddress('?reload');
     window.location.replace(url);
   }
 
@@ -277,7 +284,7 @@ export function initPageFrame({ widget, isChatLoaded, onPage }) {
     if (openPath !== shownPath) {
       openPath = shownPath;
       isReadingVersion = false;
-      frame.contentWindow.stop();
+      frame?.contentWindow.stop();
     }
   }
 
@@ -365,12 +372,13 @@ export function initPageFrame({ widget, isChatLoaded, onPage }) {
     }
   });
 
-  // Back and Forward change only the address of the first document, so this function opens the page. After a reload,
-  // they can do so before there is a frame.
+  // Back and Forward between the entries of the first document change only its address, so this function opens the
+  // page. After a reload, that can happen before there is a frame.
   // `page_head.pr` calls this function before customers' scripts get the event
   window.askAiOnPopstate = (event) => {
     const { href, pathname } = window.location;
     if (!frame && pathname === shownPath.split('?')[0]) {
+      stopLoading();
       return;
     }
     // Trackers of the first page count a page view on this event

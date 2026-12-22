@@ -222,6 +222,15 @@ describe('Page frame', () => {
     expect(entries[0].state).toEqual({ scrollY: 700 })
   })
 
+  test('saves the position of the first page after Back from a version that still loads', () => {
+    vi.stubGlobal('fetch', () => new Promise(() => {}))
+    follow('/v2/button')
+    back()
+    outer.scrollY = 1500
+    follow('/latest/input')
+    expect(entries[0].state).toEqual({ scrollY: 1500 })
+  })
+
   test('saves the position of a page whose scripts have not run', () => {
     showButtonPage()
     follow('/latest/input')
@@ -265,6 +274,15 @@ describe('Print shortcut', () => {
     printFramedPage(press({ ctrlKey: true }), page.document)
     expect(page.print).not.toHaveBeenCalled()
     printFramedPage(press({ metaKey: true }), page.document)
+    expect(page.print).toHaveBeenCalledOnce()
+  })
+
+  test('prints the framed page with Caps Lock on, but not with Shift', () => {
+    vi.stubGlobal('navigator', { platform: 'Win32' })
+    const page = createPage('/latest/button')
+    printFramedPage(press({ key: 'P', ctrlKey: true, shiftKey: true }), page.document)
+    expect(page.print).not.toHaveBeenCalled()
+    printFramedPage(press({ key: 'P', ctrlKey: true }), page.document)
     expect(page.print).toHaveBeenCalledOnce()
   })
 
