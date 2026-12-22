@@ -10,6 +10,7 @@
 const FRAME_ID = 'ask-ai-page';
 const PAGE_READY = 'ask-ai-page-ready';
 const SCROLL_KEY = 'sn.askAi.pageScroll';
+const OPEN_URL = 'ask-ai-open-url';
 
 export function isFramedPage() {
   return window.frameElement?.id === FRAME_ID;
@@ -22,7 +23,7 @@ export function announceFramedPage() {
 // Safari can have no current entry after Back from another site. Its Navigation API then changes no page
 export function openUrl(url) {
   if (window.navigation?.currentEntry) {
-    window.navigation.navigate(url);
+    window.navigation.navigate(url, { info: OPEN_URL });
   } else {
     window.location.assign(url);
   }
@@ -37,6 +38,10 @@ export function opensInFrame(event, { currentUrl, hasFrame, isChatLoaded }) {
   if (event.hashChange) {
     return hasFrame && navigationType === 'push';
   }
+  // A page chip for the section that is already in the address scrolls to it again
+  if (destination.sameDocument && event.info === OPEN_URL) {
+    return hasFrame;
+  }
   return (
     isChatLoaded &&
     !destination.sameDocument &&
@@ -47,8 +52,10 @@ export function opensInFrame(event, { currentUrl, hasFrame, isChatLoaded }) {
   );
 }
 
+const getPath = ({ pathname, search }) => pathname + search;
+
 // `latest` in `/latest/components/button-1a2b3c`
-const getVersion = (pathname) => pathname.split('/')[1];
+const getVersion = (path) => path.split(/[/?]/)[1];
 
 /*
   `onPage` gets the window of each page that the frame shows.
@@ -62,15 +69,21 @@ export function initPageFrame({ widget, isChatLoaded, onPage }) {
 
   let frame = null;
   let shownDocument = null;
-  let openPath = window.location.pathname;
-  let shownVersion = getVersion(openPath);
+  let shownPath = getPath(window.location);
+  // Differs from `shownPath` while the frame loads a page
+  let openPath = shownPath;
   let isReadingVersion = false;
   let scrollYToRestore;
 
-  function saveScrollY() {
+  function saveScrollY(isOpening) {
     const { scrollY } = shownDocument?.defaultView ?? window;
-    navigation.updateCurrentEntry({ state: { scrollY } });
-    saveForPlainPage(scrollY);
+    // While a page loads, the address is already that page's
+    if (shownPath === getPath(window.location)) {
+      navigation.updateCurrentEntry({ state: { scrollY } });
+      if (frame || isOpening) {
+        saveForPlainPage(scrollY);
+      }
+    }
   }
 
   function saveForPlainPage(scrollY) {
@@ -165,14 +178,19 @@ export function initPageFrame({ widget, isChatLoaded, onPage }) {
       frame.classList.add('is-shown');
     }
     shownDocument = page.document;
-    openPath = page.location.pathname;
-    shownVersion = getVersion(openPath);
+    shownPath = getPath(page.location);
+    openPath = shownPath;
     document.title = shownDocument.title;
     frame.title = shownDocument.title;
     if (page.location.href !== window.location.href) {
       changeAddress(page.location.href);
     }
     restoreScrollY();
+    for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown']) {
+      page.addEventListener(type, () => {
+        scrollYToRestore = undefined;
+      });
+    }
     if (!widget.contains(document.activeElement)) {
       page.focus();
     }
@@ -182,7 +200,11 @@ export function initPageFrame({ widget, isChatLoaded, onPage }) {
     new page.MutationObserver(() => {
       frame.classList.toggle('is-searching', search.classList.contains('active'));
     }).observe(search, { attributeFilter: ['class'] });
+    onPage(page);
+  }
 
+  // `page_head.pr` calls it, so that a link works while the scripts of its page still load
+  function forwardLinks(page) {
     page.navigation.addEventListener('navigate', (event) => {
       if (
         event.navigationType === 'push' &&
@@ -194,7 +216,10 @@ export function initPageFrame({ widget, isChatLoaded, onPage }) {
         openUrl(event.destination.url);
       }
     });
-    onPage(page);
+    // The answer to a posted form opens in the whole tab
+    page.addEventListener('submit', ({ target: form }) => {
+      form.target ||= '_top';
+    });
   }
 
   // Another version can come from an exporter whose pages can't open in the frame. Google Analytics would count
@@ -203,10 +228,8 @@ export function initPageFrame({ widget, isChatLoaded, onPage }) {
   async function canOpenVersion(version) {
     try {
       const html = await (await fetch(`/${version}`, { headers: { Accept: 'text/html' } })).text();
-      return (
-        html.includes('data-opens-in-frame') &&
-        html.includes(`data-design-system-id="${widget.dataset.designSystemId}"`)
-      );
+      const mark = new DOMParser().parseFromString(html, 'text/html').querySelector('[data-opens-in-frame]');
+      return mark?.dataset.designSystemId === widget.dataset.designSystemId;
     } catch {
       // Sign-in is on another site
       return false;
@@ -214,9 +237,9 @@ export function initPageFrame({ widget, isChatLoaded, onPage }) {
   }
 
   async function open(url) {
-    openPath = new URL(url).pathname;
+    openPath = getPath(new URL(url));
     const version = getVersion(openPath);
-    isReadingVersion = version !== shownVersion;
+    isReadingVersion = version !== getVersion(shownPath);
     if (isReadingVersion) {
       const canOpen = await canOpenVersion(version);
       if (window.location.href !== url) {
@@ -237,6 +260,7 @@ export function initPageFrame({ widget, isChatLoaded, onPage }) {
     frame.id = FRAME_ID;
     frame.className = 'ask-ai-page';
     frame.src = url;
+    frame.askAiForwardLinks = forwardLinks;
     frame.addEventListener(PAGE_READY, showFramedPage);
     frame.addEventListener('load', () => {
       // Null for a page of another site, such as sign-in
@@ -257,19 +281,16 @@ export function initPageFrame({ widget, isChatLoaded, onPage }) {
       event.intercept({ focusReset: 'manual', scroll: 'manual' });
       return;
     }
-    if (event.navigationType === 'traverse' && frame && navigation.currentEntry) {
-      saveScrollY();
+    if (!navigation.currentEntry) {
       return;
     }
-    if (
-      navigation.currentEntry &&
-      opensInFrame(event, {
-        currentUrl: window.location.href,
-        hasFrame: frame !== null,
-        isChatLoaded: isChatLoaded(),
-      })
-    ) {
-      saveScrollY();
+    const isOpening = opensInFrame(event, {
+      currentUrl: window.location.href,
+      hasFrame: frame !== null,
+      isChatLoaded: isChatLoaded(),
+    });
+    saveScrollY(isOpening);
+    if (isOpening) {
       scrollYToRestore = undefined;
       event.intercept({
         focusReset: 'manual',
@@ -284,14 +305,22 @@ export function initPageFrame({ widget, isChatLoaded, onPage }) {
   // `page_head.pr` calls it before customers' scripts get the event
   window.askAiOnPopstate = (event) => {
     const { href, pathname } = window.location;
-    if (!frame && pathname === openPath) {
+    if (!frame && pathname === shownPath.split('?')[0]) {
       return;
     }
     // Trackers of the first page count a page on it
     event.stopImmediatePropagation();
     scrollYToRestore = navigation.currentEntry?.getState()?.scrollY;
-    if (shownDocument && pathname === openPath) {
-      shownDocument.defaultView.history.replaceState(null, '', href);
+    const page = shownDocument?.defaultView;
+    if (page && getPath(window.location) === shownPath) {
+      if (openPath !== shownPath) {
+        openPath = shownPath;
+        isReadingVersion = false;
+        page.stop();
+      }
+      page.history.replaceState(null, '', href);
+      // `functionality.js` opens the tab that holds the heading
+      page.dispatchEvent(new Event('hashchange'));
       restoreScrollY();
     } else {
       open(href);

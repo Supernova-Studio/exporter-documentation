@@ -91,7 +91,8 @@ function initAskAi() {
 
   let frame = null;
   let readerId;
-  let page = window;
+  // Stays the last page's while the frame loads the next one
+  let pageDocument = document;
 
   function postToChat(message) {
     frame.contentWindow.postMessage({ source: MESSAGE_SOURCE, version: PROTOCOL_VERSION, ...message }, agentOrigin);
@@ -104,12 +105,9 @@ function initAskAi() {
 
   // The framed page has its own cookie banner, which follows the state of the widget in its own document
   function syncFramedWidget() {
-    const framedRoot = page.document.getElementById('ask-ai');
-    // Null while the frame loads its next page, which gets the state once it is ready
-    if (framedRoot && framedRoot !== root) {
-      framedRoot.hidden = root.hidden;
-      framedRoot.classList.toggle('is-open', root.classList.contains('is-open'));
-    }
+    const framedRoot = pageDocument.getElementById('ask-ai');
+    framedRoot.hidden = root.hidden;
+    framedRoot.classList.toggle('is-open', root.classList.contains('is-open'));
   }
 
   function setOpen(isOpen) {
@@ -143,18 +141,16 @@ function initAskAi() {
 
   // Capture phase: this runs before the search overlay or a dropdown removes its open class on the same Escape key press
   function closeOnEscape(event) {
-    if (
-      event.key !== 'Escape' ||
-      !root.classList.contains('is-open') ||
-      page.document.querySelector('.SNSearch.active, .dropdown-menu.show') ||
-      // The dropdowns of a Storybook playground are inside its shadow root
-      page.document.activeElement?.shadowRoot?.querySelector('[role="listbox"]:not([hidden])')
-    ) {
+    if (event.key !== 'Escape' || !root.classList.contains('is-open')) {
       return;
     }
     if (root.contains(document.activeElement)) {
       close();
-    } else {
+    } else if (
+      !pageDocument.querySelector('.SNSearch.active, .dropdown-menu.show') &&
+      // The dropdowns of a Storybook playground are inside its shadow root
+      !pageDocument.activeElement?.shadowRoot?.querySelector('[role="listbox"]:not([hidden])')
+    ) {
       setOpen(false);
     }
   }
@@ -202,6 +198,8 @@ function initAskAi() {
   function checkConfig() {
     fetchAskAiConfig().then((config) => {
       if (config === null) {
+        // The chat can belong to another reader than the next answer names
+        readerId ??= null;
         return;
       }
       writeFlag(AVAILABLE_KEY, config.isAvailable);
@@ -213,7 +211,7 @@ function initAskAi() {
         return;
       }
       // The chat keeps the reader's conversation in memory, so another reader gets a new one
-      if (readerId && config.readerId && config.readerId !== readerId) {
+      if (readerId !== undefined && config.readerId && config.readerId !== readerId) {
         unloadChat();
         setOpen(root.classList.contains('is-open'));
       }
@@ -228,9 +226,9 @@ function initAskAi() {
   initPageFrame({
     widget: root,
     isChatLoaded: () => frame !== null,
-    onPage: (framedPage) => {
-      page = framedPage;
-      pageId = page.document.getElementById('ask-ai').dataset.pageId;
+    onPage: (page) => {
+      pageDocument = page.document;
+      pageId = pageDocument.getElementById('ask-ai').dataset.pageId;
       page.addEventListener('keydown', closeOnEscape, true);
       page.addEventListener('keydown', printFramedPage);
       syncFramedWidget();
@@ -243,18 +241,20 @@ function initAskAi() {
 
   // Printed from this document, the framed page can lose half a line of text at a page break
   function printFramedPage(event) {
-    if (page !== window && (event.metaKey || event.ctrlKey) && event.key === 'p') {
+    // Ctrl+P moves the cursor up on a Mac
+    const isPrintKey = event.key === 'p' && (/Mac/.test(navigator.platform) ? event.metaKey : event.ctrlKey);
+    if (pageDocument !== document && isPrintKey) {
       event.preventDefault();
-      page.print();
+      pageDocument.defaultView?.print();
     }
   }
   window.addEventListener('keydown', printFramedPage);
 
   // Search opens from the widget's buttons too, although the search is in the framed page
   window.addEventListener('keydown', (event) => {
-    if (page !== window && (event.metaKey || event.ctrlKey) && event.key === 'k') {
+    if (pageDocument !== document && (event.metaKey || event.ctrlKey) && event.key === 'k') {
       event.preventDefault();
-      page.document.dispatchEvent(new KeyboardEvent('keydown', event));
+      pageDocument.dispatchEvent(new KeyboardEvent('keydown', event));
     }
   });
 }

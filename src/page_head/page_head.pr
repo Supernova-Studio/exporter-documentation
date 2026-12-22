@@ -12,6 +12,7 @@
     {* Registered before customers' scripts, so that `assets/js/ask-ai-page.js` can keep Back and Forward from their trackers *}
     <script>
       window.addEventListener('popstate', (event) => window.askAiOnPopstate?.(event));
+      window.frameElement?.askAiForwardLinks?.(window);
     </script>
 
     {* Storybook - it's here before advanced customization, because otherwise some of the storybook scripts will be overridden  *}

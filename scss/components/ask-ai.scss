@@ -128,6 +128,11 @@ body:has(.ask-ai.is-open) .cookie-consent-modal {
   }
 }
 
+// Widgets that scripts of the first page add later, such as Intercom, whose framed copy already shows
+body:has(> .ask-ai-page.is-shown) > :not(.ask-ai, .ask-ai-page) {
+  display: none !important;
+}
+
 @media (max-width: 575.98px) {
   :root {
     --askAiGutter: 12px;
