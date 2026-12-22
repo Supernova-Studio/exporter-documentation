@@ -1,0 +1,312 @@
+/*
+  Keeps the document that holds the Ask AI chat loaded while the reader moves between docs pages.
+
+  Once the chat has loaded, later pages open in a same-origin frame that fills the window under the widget. The
+  first document's history holds every address, and the frame only ever replaces its page. A page that can't take
+  part, such as one without the widget or a sign-in page, opens in the whole tab.
+  A browser without the Navigation API loads every page in the whole tab.
+*/
+
+const FRAME_ID = 'ask-ai-page';
+const PAGE_READY = 'ask-ai-page-ready';
+const SCROLL_KEY = 'sn.askAi.pageScroll';
+
+export function isFramedPage() {
+  return window.frameElement?.id === FRAME_ID;
+}
+
+export function announceFramedPage() {
+  window.frameElement.dispatchEvent(new Event(PAGE_READY));
+}
+
+// Safari can have no current entry after Back from another site. Its Navigation API then changes no page
+export function openUrl(url) {
+  if (window.navigation?.currentEntry) {
+    window.navigation.navigate(url);
+  } else {
+    window.location.assign(url);
+  }
+}
+
+// Whether the frame opens the destination of a `navigate` event of the first document
+export function opensInFrame(event, { currentUrl, hasFrame, isChatLoaded }) {
+  const { destination, navigationType } = event;
+  if (!event.canIntercept || event.downloadRequest !== null || event.formData) {
+    return false;
+  }
+  if (event.hashChange) {
+    return hasFrame && navigationType === 'push';
+  }
+  return (
+    isChatLoaded &&
+    !destination.sameDocument &&
+    // A page chip for the open page is a `replace`
+    (navigationType === 'push' || (navigationType === 'replace' && destination.url === currentUrl)) &&
+    // Redirects to another design system, which has its own chat
+    !new URL(destination.url).pathname.includes('/ds-switch/')
+  );
+}
+
+// `latest` in `/latest/components/button-1a2b3c`
+const getVersion = (pathname) => pathname.split('/')[1];
+
+/*
+  `onPage` gets the window of each page that the frame shows.
+*/
+export function initPageFrame({ widget, isChatLoaded, onPage }) {
+  const { navigation } = window;
+  // Chrome 102 to 104 have `navigation` without `intercept`
+  if (!window.NavigateEvent?.prototype.intercept) {
+    return;
+  }
+
+  let frame = null;
+  let shownDocument = null;
+  let openPath = window.location.pathname;
+  let shownVersion = getVersion(openPath);
+  let isReadingVersion = false;
+  let scrollYToRestore;
+
+  function saveScrollY() {
+    const { scrollY } = shownDocument?.defaultView ?? window;
+    navigation.updateCurrentEntry({ state: { scrollY } });
+    saveForPlainPage(scrollY);
+  }
+
+  function saveForPlainPage(scrollY) {
+    try {
+      window.sessionStorage.setItem(SCROLL_KEY, JSON.stringify({ href: window.location.href, scrollY }));
+    } catch {
+      // The browser blocks storage
+    }
+  }
+
+  function restoreScrollY() {
+    if (scrollYToRestore === undefined) {
+      return;
+    }
+    const page = frame.contentWindow;
+    page.scrollTo({ top: scrollYToRestore, behavior: 'instant' });
+    // A page that is still too short is scrolled again once its images have loaded
+    if (page.scrollY + 1 >= scrollYToRestore) {
+      scrollYToRestore = undefined;
+    }
+  }
+
+  // After a reload, or Back from a page in the whole tab, the browser loads the address as a plain page and restores
+  // the scroll position of the first document, which is not the framed page's
+  function keepScrollYForPlainPage() {
+    try {
+      const saved = JSON.parse(window.sessionStorage.getItem(SCROLL_KEY));
+      if (saved?.href === window.location.href) {
+        window.sessionStorage.removeItem(SCROLL_KEY);
+        if (window.performance.getEntriesByType('navigation')[0].type !== 'navigate') {
+          window.history.scrollRestoration = 'manual';
+          window.addEventListener('load', () => {
+            window.scrollTo({ top: saved.scrollY, behavior: 'instant' });
+            // The browser restores its own position after `load`
+            setTimeout(() => {
+              window.history.scrollRestoration = 'auto';
+            }, 100);
+          });
+        }
+      }
+    } catch {
+      // The browser blocks storage
+    }
+    window.addEventListener('pagehide', () => {
+      const page = shownDocument?.defaultView;
+      if (page?.location.href === window.location.href) {
+        saveForPlainPage(page.scrollY);
+      }
+    });
+  }
+
+  function changeAddress(url) {
+    if (navigation.currentEntry) {
+      // Not `history.replaceState`, because trackers count a page on it
+      navigation.navigate(url, { history: 'replace', info: FRAME_ID });
+    } else {
+      window.history.replaceState(null, '', url);
+    }
+  }
+
+  function openWholeTab() {
+    const url = window.location.href;
+    // `replace` with the hash of the open page would only scroll, so the address changes first
+    changeAddress('?');
+    window.location.replace(url);
+  }
+
+  function clearFirstPage() {
+    for (const element of [...document.body.children]) {
+      if (element !== widget && element !== frame) {
+        element.remove();
+      }
+    }
+    // The search that these keys open is gone
+    window.hotkeys?.unbind();
+    // The framed page has its own Google Analytics
+    for (const entry of window.dataLayer ?? []) {
+      if (entry[0] === 'config') {
+        window[`ga-disable-${entry[1]}`] = true;
+      }
+    }
+  }
+
+  function showFramedPage() {
+    if (isReadingVersion) {
+      // The reader has already left this page
+      return;
+    }
+    const page = frame.contentWindow;
+    if (!shownDocument) {
+      clearFirstPage();
+      frame.classList.add('is-shown');
+    }
+    shownDocument = page.document;
+    openPath = page.location.pathname;
+    shownVersion = getVersion(openPath);
+    document.title = shownDocument.title;
+    frame.title = shownDocument.title;
+    if (page.location.href !== window.location.href) {
+      changeAddress(page.location.href);
+    }
+    restoreScrollY();
+    if (!widget.contains(document.activeElement)) {
+      page.focus();
+    }
+
+    const search = shownDocument.querySelector('.SNSearch');
+    frame.classList.remove('is-searching');
+    new page.MutationObserver(() => {
+      frame.classList.toggle('is-searching', search.classList.contains('active'));
+    }).observe(search, { attributeFilter: ['class'] });
+
+    page.navigation.addEventListener('navigate', (event) => {
+      if (
+        event.navigationType === 'push' &&
+        event.downloadRequest === null &&
+        !event.formData &&
+        (event.hashChange || !event.destination.sameDocument)
+      ) {
+        event.preventDefault();
+        openUrl(event.destination.url);
+      }
+    });
+    onPage(page);
+  }
+
+  // Another version can come from an exporter whose pages can't open in the frame. Google Analytics would count
+  // such a page twice, in the frame and in the whole tab. The version's index page is published together with
+  // `docs.min.js`, so it tells, and Supernova counts no visit on it
+  async function canOpenVersion(version) {
+    try {
+      const html = await (await fetch(`/${version}`, { headers: { Accept: 'text/html' } })).text();
+      return (
+        html.includes('data-opens-in-frame') &&
+        html.includes(`data-design-system-id="${widget.dataset.designSystemId}"`)
+      );
+    } catch {
+      // Sign-in is on another site
+      return false;
+    }
+  }
+
+  async function open(url) {
+    openPath = new URL(url).pathname;
+    const version = getVersion(openPath);
+    isReadingVersion = version !== shownVersion;
+    if (isReadingVersion) {
+      const canOpen = await canOpenVersion(version);
+      if (window.location.href !== url) {
+        // The reader has moved on
+        return;
+      }
+      isReadingVersion = false;
+      if (!canOpen) {
+        openWholeTab();
+        return;
+      }
+    }
+    if (frame) {
+      frame.contentWindow.location.replace(url);
+      return;
+    }
+    frame = document.createElement('iframe');
+    frame.id = FRAME_ID;
+    frame.className = 'ask-ai-page';
+    frame.src = url;
+    frame.addEventListener(PAGE_READY, showFramedPage);
+    frame.addEventListener('load', () => {
+      // Null for a page of another site, such as sign-in
+      const loaded = frame.contentDocument;
+      if (loaded && loaded === shownDocument) {
+        restoreScrollY();
+      } else if (!isReadingVersion && !loaded?.querySelector('meta[http-equiv="refresh"]')) {
+        openWholeTab();
+      }
+    });
+    document.body.append(frame);
+  }
+
+  keepScrollYForPlainPage();
+
+  navigation.addEventListener('navigate', (event) => {
+    if (event.info === FRAME_ID) {
+      event.intercept({ focusReset: 'manual', scroll: 'manual' });
+      return;
+    }
+    if (event.navigationType === 'traverse' && frame && navigation.currentEntry) {
+      saveScrollY();
+      return;
+    }
+    if (
+      navigation.currentEntry &&
+      opensInFrame(event, {
+        currentUrl: window.location.href,
+        hasFrame: frame !== null,
+        isChatLoaded: isChatLoaded(),
+      })
+    ) {
+      saveScrollY();
+      scrollYToRestore = undefined;
+      event.intercept({
+        focusReset: 'manual',
+        scroll: 'manual',
+        handler: () => open(event.destination.url),
+      });
+    }
+  });
+
+  // Back and Forward between the entries of this document change only the address. That includes the entries from
+  // before a reload, when there is no frame yet
+  // `page_head.pr` calls it before customers' scripts get the event
+  window.askAiOnPopstate = (event) => {
+    const { href, pathname } = window.location;
+    if (!frame && pathname === openPath) {
+      return;
+    }
+    // Trackers of the first page count a page on it
+    event.stopImmediatePropagation();
+    scrollYToRestore = navigation.currentEntry?.getState()?.scrollY;
+    if (shownDocument && pathname === openPath) {
+      shownDocument.defaultView.history.replaceState(null, '', href);
+      restoreScrollY();
+    } else {
+      open(href);
+    }
+  };
+
+  window.addEventListener('beforeprint', () => {
+    if (shownDocument) {
+      // Paper is narrower than the window, so the page is measured at about the width of a portrait sheet
+      frame.style.width = '700px';
+      frame.style.height = `${shownDocument.documentElement.scrollHeight}px`;
+      frame.style.removeProperty('width');
+    }
+  });
+  window.addEventListener('afterprint', () => {
+    frame?.style.removeProperty('height');
+  });
+}
