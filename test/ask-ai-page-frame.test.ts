@@ -246,6 +246,30 @@ describe('Page frame', () => {
     expect(requested).toEqual(['/v2/button'])
   })
 
+  test('opens the page in the whole tab again when a sign-in page loads twice', () => {
+    showButtonPage()
+    follow('/latest/input#usage')
+    outer.location.replace = vi.fn()
+    frame.contentDocument = null
+    frame.dispatchEvent(new Event('load'))
+    frame.dispatchEvent(new Event('load'))
+    expect(outer.location.search).toBe('?reload')
+    expect(outer.location.replace.mock.calls).toEqual(Array(2).fill([`${ORIGIN}/latest/input#usage`]))
+  })
+
+  test('leaves the reader on a later link to another site while a version is checked', async () => {
+    let answer = () => {}
+    vi.stubGlobal('fetch', () => new Promise((_, reject) => (answer = reject)))
+    outer.location.replace = vi.fn()
+    const opened = follow('/v2/button')
+    const destination = { url: 'https://example.com/', sameDocument: false }
+    const event = { canIntercept: false, downloadRequest: null, navigationType: 'push', destination }
+    outer.navigation.dispatchEvent(Object.assign(new Event('navigate'), event))
+    answer()
+    await opened
+    expect(outer.location.replace).not.toHaveBeenCalled()
+  })
+
   test('saves the position of a page whose scripts have not run', () => {
     showButtonPage()
     follow('/latest/input')
@@ -292,10 +316,11 @@ describe('Print shortcut', () => {
     expect(page.print).toHaveBeenCalledOnce()
   })
 
-  test('prints the framed page on Ctrl+P, but not with Shift', () => {
+  test('prints the framed page on Ctrl+P, but not with Shift or Alt', () => {
     vi.stubGlobal('navigator', { platform: 'Win32' })
     const page = createPage('/latest/button')
     printFramedPage(press({ ctrlKey: true, shiftKey: true }), page.document)
+    printFramedPage(press({ ctrlKey: true, altKey: true }), page.document)
     expect(page.print).not.toHaveBeenCalled()
     printFramedPage(press({ ctrlKey: true }), page.document)
     expect(page.print).toHaveBeenCalledOnce()

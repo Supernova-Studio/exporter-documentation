@@ -241,7 +241,13 @@ function initAskAi() {
 
   // Search opens from the widget's buttons too, although the search is in the framed page
   window.addEventListener('keydown', (event) => {
-    if (pageDocument !== document && (event.metaKey || event.ctrlKey) && event.keyCode === 75 && !event.shiftKey) {
+    if (
+      pageDocument !== document &&
+      (event.metaKey || event.ctrlKey) &&
+      event.keyCode === 75 &&
+      !event.shiftKey &&
+      !event.altKey
+    ) {
       event.preventDefault();
       pageDocument.dispatchEvent(new KeyboardEvent('keydown', event));
     }
