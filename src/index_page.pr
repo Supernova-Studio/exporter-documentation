@@ -16,11 +16,13 @@
  
 <meta charset="UTF-8">
 <meta http-equiv="refresh" content="1; url={{ url }}">
+{* `assets/js/ask-ai-page.js` opens this version in its frame *}
+<meta name="ask-ai" data-opens-in-frame data-design-system-id="{{ ds.currentDesignSystem().id }}">
 {* SEO *}
 {[ inject "page_seo" context page /]}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
  
 <script>
-  window.location.href = "{{ url }}"
+  window.location.replace("{{ url }}")
 </script>

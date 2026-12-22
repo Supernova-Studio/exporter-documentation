@@ -60,6 +60,9 @@ $(document).ready(function() {
                     "body": "{{ withHTMLNewlines(addSlashes(configuration.cookiesBannerDescription)) }}",
                 },
                 postSelectionCallback: () => {
+                    if (!cookieConsent.trackingAllowed()) {
+                        return;
+                    }
                     {[ if (GoogleAnalyticsKey && GoogleAnalyticsKey.count() > 0) ]} initGoogleAnalytics(); {[/]}
                     {[ if (HotjarSiteId && HotjarSiteId.count() > 0) ]} initHotjar(); {[/]}
                     },

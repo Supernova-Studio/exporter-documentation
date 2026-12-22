@@ -30,16 +30,17 @@ export async function requestAskAiToken() {
 
 /*
   Asks whether the reader can use Ask AI. This creates no token.
-  Resolves to true or false, or null when the server gave no usable answer.
+  Resolves to `isAvailable` and, when it is true, the signed-in reader's `readerId`, or to null when the server
+  gave no usable answer.
 */
-export async function checkAskAiAvailability() {
+export async function fetchAskAiConfig() {
   try {
     const response = await fetch('/ask-ai/config', { headers: jsonHeaders });
     if (!response.ok) {
       return null;
     }
-    const body = await response.json();
-    return body.isAvailable === true;
+    const { isAvailable, readerId } = await response.json();
+    return { isAvailable: isAvailable === true, readerId };
   } catch {
     return null;
   }

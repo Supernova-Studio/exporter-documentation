@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
-import { checkAskAiAvailability, requestAskAiToken } from '../assets/js/ask-ai-token.js'
+import { fetchAskAiConfig, requestAskAiToken } from '../assets/js/ask-ai-token.js'
 
 function stubFetch(reply: () => unknown) {
   const fetchMock = vi.fn(async () => reply())
@@ -48,19 +48,19 @@ describe('Ask AI token request', () => {
   })
 })
 
-describe('Ask AI availability check', () => {
-  test('reads the Ask AI config, so no token is created', async () => {
+describe('Ask AI config', () => {
+  test('comes from the config endpoint, so no token is created', async () => {
     const fetchMock = stubFetch(() => jsonReply({ isAvailable: true }))
 
-    await checkAskAiAvailability()
+    await fetchAskAiConfig()
 
     expect(fetchMock).toHaveBeenCalledWith('/ask-ai/config', expect.anything())
   })
 
-  test.each([true, false])('is %s when isAvailable is %s', async (isAvailable) => {
-    stubFetch(() => jsonReply({ isAvailable }))
+  test.each([{ isAvailable: true, readerId: '42' }, { isAvailable: true }, { isAvailable: false }])('is %o', async (config) => {
+    stubFetch(() => jsonReply(config))
 
-    expect(await checkAskAiAvailability()).toBe(isAvailable)
+    expect(await fetchAskAiConfig()).toEqual(config)
   })
 
   test.each([
@@ -71,6 +71,6 @@ describe('Ask AI availability check', () => {
   ])('is null when %s', async (_, reply) => {
     stubFetch(reply)
 
-    expect(await checkAskAiAvailability()).toBeNull()
+    expect(await fetchAskAiConfig()).toBeNull()
   })
 })

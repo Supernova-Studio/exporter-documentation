@@ -107,6 +107,32 @@ body:has(.ask-ai.is-open) .cookie-consent-modal {
   width: 100%;
 }
 
+// The docs page that shows once the chat keeps the first document alive. It fills the window below the widget
+.ask-ai-page {
+  background-color: var(--colorBackgroundPrimary);
+  border: 0;
+  height: 100%;
+  inset: 0;
+  position: fixed;
+  visibility: hidden;
+  width: 100%;
+  z-index: 1030;
+
+  &.is-shown {
+    visibility: visible;
+  }
+
+  // Search covers the Ask AI widget
+  &.is-searching {
+    z-index: 1050;
+  }
+}
+
+// Widgets that scripts of the first page add later, such as Intercom, whose framed copy already shows
+body:has(> .ask-ai-page.is-shown) > :not(.ask-ai, .ask-ai-page) {
+  display: none !important;
+}
+
 @media (max-width: 575.98px) {
   :root {
     --askAiGutter: 12px;
@@ -120,6 +146,11 @@ body:has(.ask-ai.is-open) .cookie-consent-modal {
 }
 
 @media print {
+  // `ask-ai-page.js` gives it the height of the whole page
+  .ask-ai-page {
+    position: static;
+  }
+
   .ask-ai {
     display: none;
   }

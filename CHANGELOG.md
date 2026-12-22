@@ -2,6 +2,12 @@
 
 All notable changes to this exporter are mentioned here in this file.
 
+## [5.14.2] - 2026-12-22
+
+### Cookie banner
+
+- "Reject non-essential cookies" no longer starts Google Analytics or Hotjar on the page where the reader clicks it. Before, both ran until the next page load.
+
 ## [5.14.1] - 2026-12-21
 
 ### Easing tokens in the Grid variant

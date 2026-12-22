@@ -10,17 +10,19 @@
 
   The two windows talk with postMessage. Every message is an envelope
   `{ source: "supernova-docs-agent", version: 1, type, ... }`:
-  - iframe to page `ready`: the chat has loaded; the page does nothing
+  - iframe to page `ready`: the chat has loaded, so the page answers with `page`
   - iframe to page `close`: the reader closed the chat, so the page hides the panel
   - iframe to page `openPage`: the reader clicked a docs page in the chat, so the page goes to its `url`
     (http or https only) and the panel stays open there
   - iframe to page `token-request`: the chat needs a token, so the page asks the docs server
     (`POST /ask-ai/token`, with the docs session cookie) and answers with `token` or `token-error`
   - page to iframe `token`: `token` and `expiresAt` (epoch milliseconds)
+  - page to iframe `page`: `pageId` of the docs page that the reader sees, also sent when that page changes
   - page to iframe `token-error`: `reason` is `signed-out` (no docs session) or `unavailable`
   Messages to the iframe go to the agent's origin only, and the page keeps no copy of the token.
 */
-import { checkAskAiAvailability, requestAskAiToken } from './ask-ai-token';
+import { announceFramedPage, initPageFrame, isFramedPage, openUrl, printFramedPage } from './ask-ai-page';
+import { fetchAskAiConfig, requestAskAiToken } from './ask-ai-token';
 
 const MESSAGE_SOURCE = 'supernova-docs-agent';
 const PROTOCOL_VERSION = 1;
@@ -56,7 +58,7 @@ function openPage(url) {
     return;
   }
   if (target.protocol === 'https:' || target.protocol === 'http:') {
-    window.location.assign(target.href);
+    openUrl(target.href);
   }
 }
 
@@ -65,11 +67,17 @@ function initAskAi() {
   if (!root) {
     return;
   }
+  if (isFramedPage()) {
+    // The widget is in the document around this page. This page keeps an empty element for the cookie banner's rules
+    root.replaceChildren();
+    announceFramedPage();
+    return;
+  }
   const panel = document.getElementById('ask-ai-panel');
   const launcher = document.getElementById('ask-ai-launcher');
   const collapse = document.getElementById('ask-ai-collapse');
 
-  const { agentUrl, workspaceId, designSystemId, pageId } = root.dataset;
+  const { agentUrl, workspaceId, designSystemId } = root.dataset;
   let embedUrl;
   try {
     embedUrl = new URL('/embed', agentUrl);
@@ -79,15 +87,35 @@ function initAskAi() {
   const agentOrigin = embedUrl.origin;
   embedUrl.searchParams.set('wsId', workspaceId);
   embedUrl.searchParams.set('dsId', designSystemId);
-  embedUrl.searchParams.set('pageId', pageId);
 
   let frame = null;
+  let readerId;
+  // Stays the last page's while the frame loads the next one
+  let pageDocument = document;
+  const getPageId = () => pageDocument.getElementById('ask-ai').dataset.pageId;
+
+  function postToChat(message) {
+    frame.contentWindow.postMessage({ source: MESSAGE_SOURCE, version: PROTOCOL_VERSION, ...message }, agentOrigin);
+  }
+
+  function unloadChat() {
+    frame?.remove();
+    frame = null;
+  }
+
+  // The framed page has its own cookie banner, which follows the state of the widget in its own document
+  function syncFramedWidget() {
+    const framedRoot = pageDocument.getElementById('ask-ai');
+    framedRoot.hidden = root.hidden;
+    framedRoot.classList.toggle('is-open', root.classList.contains('is-open'));
+  }
 
   function setOpen(isOpen) {
     if (isOpen && !frame) {
       frame = document.createElement('iframe');
       frame.className = 'ask-ai-frame';
       frame.title = 'Supernova Ask AI';
+      embedUrl.searchParams.set('pageId', getPageId());
       frame.src = embedUrl.toString();
       frame.allow = 'clipboard-write';
       panel.appendChild(frame);
@@ -97,6 +125,7 @@ function initAskAi() {
     launcher.hidden = isOpen;
     collapse.hidden = !isOpen;
     writeFlag(OPEN_KEY, isOpen);
+    syncFramedWidget();
   }
 
   function close() {
@@ -111,26 +140,21 @@ function initAskAi() {
   collapse.addEventListener('click', close);
 
   // Capture phase: this runs before the search overlay or a dropdown removes its open class on the same Escape key press
-  window.addEventListener(
-    'keydown',
-    (event) => {
-      if (
-        event.key !== 'Escape' ||
-        !root.classList.contains('is-open') ||
-        document.querySelector('.SNSearch.active, .dropdown-menu.show') ||
-        // The dropdowns of a Storybook playground are inside its shadow root
-        document.activeElement?.shadowRoot?.querySelector('[role="listbox"]:not([hidden])')
-      ) {
-        return;
-      }
-      if (root.contains(document.activeElement)) {
-        close();
-      } else {
-        setOpen(false);
-      }
-    },
-    true,
-  );
+  function closeOnEscape(event) {
+    if (event.key !== 'Escape' || !root.classList.contains('is-open')) {
+      return;
+    }
+    if (root.contains(document.activeElement)) {
+      close();
+    } else if (
+      !pageDocument.querySelector('.SNSearch.active, .dropdown-menu.show') &&
+      // The dropdowns of a Storybook playground are inside its shadow root
+      !pageDocument.activeElement?.shadowRoot?.querySelector('[role="listbox"]:not([hidden])')
+    ) {
+      setOpen(false);
+    }
+  }
+  window.addEventListener('keydown', closeOnEscape, true);
 
   window.addEventListener('message', (event) => {
     const message = event.data;
@@ -145,11 +169,12 @@ function initAskAi() {
     }
     if (message.type === 'token-request') {
       requestAskAiToken().then((reply) => {
-        frame.contentWindow.postMessage(
-          { source: MESSAGE_SOURCE, version: PROTOCOL_VERSION, ...reply },
-          agentOrigin,
-        );
+        if (frame) {
+          postToChat(reply);
+        }
       });
+    } else if (message.type === 'ready') {
+      postToChat({ type: 'page', pageId: getPageId() });
     } else if (message.type === 'close') {
       close();
     } else if (message.type === 'openPage') {
@@ -160,25 +185,71 @@ function initAskAi() {
   function show() {
     root.hidden = false;
     // Keep the panel open while the reader moves between pages
-    if (readFlag(OPEN_KEY)) {
-      setOpen(true);
-    }
+    setOpen(readFlag(OPEN_KEY));
   }
 
   if (readFlag(AVAILABLE_KEY)) {
     show();
   }
 
-  checkAskAiAvailability().then((isAvailable) => {
-    if (isAvailable === null) {
-      return;
-    }
-    writeFlag(AVAILABLE_KEY, isAvailable);
-    if (isAvailable && root.hidden) {
-      show();
-    } else if (!isAvailable) {
-      setOpen(false);
-      root.hidden = true;
+  function checkConfig() {
+    fetchAskAiConfig().then((config) => {
+      if (config === null) {
+        // The reader can change before the next check, and the chat would still belong to the earlier one
+        readerId ??= null;
+        return;
+      }
+      writeFlag(AVAILABLE_KEY, config.isAvailable);
+      if (!config.isAvailable) {
+        root.hidden = true;
+        setOpen(false);
+        unloadChat();
+        return;
+      }
+      // The chat keeps the reader's conversation in memory, so another reader gets a new one
+      if (readerId !== undefined && config.readerId && config.readerId !== readerId) {
+        unloadChat();
+        setOpen(root.classList.contains('is-open'));
+      }
+      readerId = config.readerId ?? readerId;
+      if (root.hidden) {
+        show();
+      }
+    });
+  }
+  checkConfig();
+
+  initPageFrame({
+    widget: root,
+    isChatLoaded: () => frame !== null,
+    onPage: (page) => {
+      pageDocument = page.document;
+      page.addEventListener('keydown', closeOnEscape, true);
+      page.addEventListener('keydown', printOnShortcut);
+      syncFramedWidget();
+      if (frame) {
+        postToChat({ type: 'page', pageId: getPageId() });
+      }
+      checkConfig();
+    },
+  });
+
+  function printOnShortcut(event) {
+    printFramedPage(event, pageDocument);
+  }
+  window.addEventListener('keydown', printOnShortcut);
+
+  // Search opens from the widget's buttons too, although the search is in the framed page
+  window.addEventListener('keydown', (event) => {
+    if (
+      pageDocument !== document &&
+      (event.metaKey || event.ctrlKey) &&
+      event.keyCode === 75 &&
+      !event.shiftKey &&
+      !event.altKey
+    ) {
+      event.preventDefault();
+      pageDocument.dispatchEvent(new KeyboardEvent('keydown', event));
     }
   });
 }
