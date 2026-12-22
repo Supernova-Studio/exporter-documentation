@@ -78,7 +78,6 @@ function initAskAi() {
   const collapse = document.getElementById('ask-ai-collapse');
 
   const { agentUrl, workspaceId, designSystemId } = root.dataset;
-  let { pageId } = root.dataset;
   let embedUrl;
   try {
     embedUrl = new URL('/embed', agentUrl);
@@ -93,6 +92,7 @@ function initAskAi() {
   let readerId;
   // Stays the last page's while the frame loads the next one
   let pageDocument = document;
+  const getPageId = () => pageDocument.getElementById('ask-ai').dataset.pageId;
 
   function postToChat(message) {
     frame.contentWindow.postMessage({ source: MESSAGE_SOURCE, version: PROTOCOL_VERSION, ...message }, agentOrigin);
@@ -115,7 +115,7 @@ function initAskAi() {
       frame = document.createElement('iframe');
       frame.className = 'ask-ai-frame';
       frame.title = 'Supernova Ask AI';
-      embedUrl.searchParams.set('pageId', pageId);
+      embedUrl.searchParams.set('pageId', getPageId());
       frame.src = embedUrl.toString();
       frame.allow = 'clipboard-write';
       panel.appendChild(frame);
@@ -174,7 +174,7 @@ function initAskAi() {
         }
       });
     } else if (message.type === 'ready') {
-      postToChat({ type: 'page', pageId });
+      postToChat({ type: 'page', pageId: getPageId() });
     } else if (message.type === 'close') {
       close();
     } else if (message.type === 'openPage') {
@@ -184,11 +184,8 @@ function initAskAi() {
 
   function show() {
     root.hidden = false;
-    syncFramedWidget();
     // Keep the panel open while the reader moves between pages
-    if (readFlag(OPEN_KEY)) {
-      setOpen(true);
-    }
+    setOpen(readFlag(OPEN_KEY));
   }
 
   if (readFlag(AVAILABLE_KEY)) {
@@ -204,10 +201,9 @@ function initAskAi() {
       }
       writeFlag(AVAILABLE_KEY, config.isAvailable);
       if (!config.isAvailable) {
+        root.hidden = true;
         setOpen(false);
         unloadChat();
-        root.hidden = true;
-        syncFramedWidget();
         return;
       }
       // The chat keeps the reader's conversation in memory, so another reader gets a new one
@@ -228,12 +224,11 @@ function initAskAi() {
     isChatLoaded: () => frame !== null,
     onPage: (page) => {
       pageDocument = page.document;
-      pageId = pageDocument.getElementById('ask-ai').dataset.pageId;
       page.addEventListener('keydown', closeOnEscape, true);
       page.addEventListener('keydown', printFramedPage);
       syncFramedWidget();
       if (frame) {
-        postToChat({ type: 'page', pageId });
+        postToChat({ type: 'page', pageId: getPageId() });
       }
       checkConfig();
     },

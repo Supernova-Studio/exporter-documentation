@@ -267,7 +267,7 @@ export function initPageFrame({ widget, isChatLoaded, onPage }) {
       const loaded = frame.contentDocument;
       if (loaded && loaded === shownDocument) {
         restoreScrollY();
-      } else if (!isReadingVersion && !loaded?.querySelector('meta[http-equiv="refresh"]')) {
+      } else if (!isReadingVersion && !loaded?.querySelector('[data-opens-in-frame]')) {
         openWholeTab();
       }
     });
