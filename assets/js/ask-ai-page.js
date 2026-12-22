@@ -73,15 +73,19 @@ export function initPageFrame({ widget, isChatLoaded, onPage }) {
   // Differs from `shownPath` while the frame loads a page
   let openPath = shownPath;
   let isReadingVersion = false;
+  // The page that the reader left last. It can still load until the next one arrives
+  let leftDocument;
   let scrollYToRestore;
 
   function saveScrollY(isOpening) {
-    const { scrollY } = shownDocument?.defaultView ?? window;
+    // Undefined for a page of another site
+    const page = shownDocument ? frame.contentDocument?.defaultView : window;
+    const path = shownDocument ? page?.location.pathname : shownPath.split('?')[0];
     // While a page loads, the address is already that page's
-    if (shownPath === getPath(window.location)) {
-      navigation.updateCurrentEntry({ state: { scrollY } });
+    if (path === window.location.pathname) {
+      navigation.updateCurrentEntry({ state: { scrollY: page.scrollY } });
       if (frame || isOpening) {
-        saveForPlainPage(scrollY);
+        saveForPlainPage(page.scrollY);
       }
     }
   }
@@ -168,11 +172,10 @@ export function initPageFrame({ widget, isChatLoaded, onPage }) {
   }
 
   function showFramedPage() {
-    if (isReadingVersion) {
-      // The reader has already left this page
+    const page = frame.contentWindow;
+    if (isReadingVersion || page.document === leftDocument) {
       return;
     }
-    const page = frame.contentWindow;
     if (!shownDocument) {
       clearFirstPage();
       frame.classList.add('is-shown');
@@ -236,8 +239,24 @@ export function initPageFrame({ widget, isChatLoaded, onPage }) {
     }
   }
 
+  // False once the frame has moved to its next page, which can still load
+  const isShownPageOpen = () => shownDocument !== null && frame.contentDocument === shownDocument;
+
+  // Another page can still be loading when the reader goes back to the shown page or to a section of it
+  function stopLoading() {
+    if (openPath !== shownPath) {
+      openPath = shownPath;
+      isReadingVersion = false;
+      frame.contentWindow.stop();
+    }
+  }
+
   async function open(url) {
-    openPath = getPath(new URL(url));
+    const path = getPath(new URL(url));
+    if (path === shownPath && isShownPageOpen()) {
+      stopLoading();
+    }
+    openPath = path;
     const version = getVersion(openPath);
     isReadingVersion = version !== getVersion(shownPath);
     if (isReadingVersion) {
@@ -253,7 +272,16 @@ export function initPageFrame({ widget, isChatLoaded, onPage }) {
       }
     }
     if (frame) {
+      const framed = frame.contentDocument;
+      if (framed && getPath(framed.location) !== openPath) {
+        leftDocument = framed;
+      }
+      const isOpenAlready = framed?.location.href === url;
       frame.contentWindow.location.replace(url);
+      if (isOpenAlready) {
+        // The browser sends no event for the same hash, and `functionality.js` opens the tab that holds the heading
+        framed.defaultView.dispatchEvent(new Event('hashchange'));
+      }
       return;
     }
     frame = document.createElement('iframe');
@@ -267,7 +295,7 @@ export function initPageFrame({ widget, isChatLoaded, onPage }) {
       const loaded = frame.contentDocument;
       if (loaded && loaded === shownDocument) {
         restoreScrollY();
-      } else if (!isReadingVersion && !loaded?.querySelector('[data-opens-in-frame]')) {
+      } else if (!isReadingVersion && loaded !== leftDocument && !loaded?.querySelector('[data-opens-in-frame]')) {
         openWholeTab();
       }
     });
@@ -311,17 +339,23 @@ export function initPageFrame({ widget, isChatLoaded, onPage }) {
     // Trackers of the first page count a page on it
     event.stopImmediatePropagation();
     scrollYToRestore = navigation.currentEntry?.getState()?.scrollY;
-    const page = shownDocument?.defaultView;
-    if (page && getPath(window.location) === shownPath) {
-      if (openPath !== shownPath) {
-        openPath = shownPath;
-        isReadingVersion = false;
-        page.stop();
-      }
+    if (isShownPageOpen() && getPath(window.location) === shownPath) {
+      const page = frame.contentWindow;
+      stopLoading();
+      const isNewHash = page.location.hash !== window.location.hash;
       page.history.replaceState(null, '', href);
-      // `functionality.js` opens the tab that holds the heading
-      page.dispatchEvent(new Event('hashchange'));
+      const scrollY = scrollYToRestore;
       restoreScrollY();
+      if (isNewHash) {
+        // `functionality.js` opens the tab that holds the heading, and scrolls to the heading after 250 ms
+        page.dispatchEvent(new Event('hashchange'));
+        setTimeout(() => {
+          if (page.document === shownDocument && window.location.href === href) {
+            scrollYToRestore = scrollY;
+            restoreScrollY();
+          }
+        }, 300);
+      }
     } else {
       open(href);
     }

@@ -236,11 +236,12 @@ function initAskAi() {
 
   // Printed from this document, the framed page can lose half a line of text at a page break
   function printFramedPage(event) {
+    const framedPage = pageDocument === document ? null : pageDocument.defaultView;
     // Ctrl+P moves the cursor up on a Mac
     const isPrintKey = event.key === 'p' && (/Mac/.test(navigator.platform) ? event.metaKey : event.ctrlKey);
-    if (pageDocument !== document && isPrintKey) {
+    if (framedPage && isPrintKey) {
       event.preventDefault();
-      pageDocument.defaultView?.print();
+      framedPage.print();
     }
   }
   window.addEventListener('keydown', printFramedPage);
