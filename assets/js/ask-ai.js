@@ -21,7 +21,7 @@
   - page to iframe `token-error`: `reason` is `signed-out` (no docs session) or `unavailable`
   Messages to the iframe go to the agent's origin only, and the page keeps no copy of the token.
 */
-import { announceFramedPage, initPageFrame, isFramedPage, openUrl } from './ask-ai-page';
+import { announceFramedPage, initPageFrame, isFramedPage, openUrl, printFramedPage } from './ask-ai-page';
 import { fetchAskAiConfig, requestAskAiToken } from './ask-ai-token';
 
 const MESSAGE_SOURCE = 'supernova-docs-agent';
@@ -225,7 +225,7 @@ function initAskAi() {
     onPage: (page) => {
       pageDocument = page.document;
       page.addEventListener('keydown', closeOnEscape, true);
-      page.addEventListener('keydown', printFramedPage);
+      page.addEventListener('keydown', printOnShortcut);
       syncFramedWidget();
       if (frame) {
         postToChat({ type: 'page', pageId: getPageId() });
@@ -234,17 +234,10 @@ function initAskAi() {
     },
   });
 
-  // Printed from this document, the framed page can lose half a line of text at a page break
-  function printFramedPage(event) {
-    const framedPage = pageDocument === document ? null : pageDocument.defaultView;
-    // Ctrl+P moves the cursor up on a Mac
-    const isPrintKey = event.key === 'p' && (/Mac/.test(navigator.platform) ? event.metaKey : event.ctrlKey);
-    if (framedPage && isPrintKey) {
-      event.preventDefault();
-      framedPage.print();
-    }
+  function printOnShortcut(event) {
+    printFramedPage(event, pageDocument);
   }
-  window.addEventListener('keydown', printFramedPage);
+  window.addEventListener('keydown', printOnShortcut);
 
   // Search opens from the widget's buttons too, although the search is in the framed page
   window.addEventListener('keydown', (event) => {

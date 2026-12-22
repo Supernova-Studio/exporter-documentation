@@ -29,6 +29,18 @@ export function openUrl(url) {
   }
 }
 
+// Printed from the first document, the framed page can lose half a line of text at a page break
+export function printFramedPage(event, pageDocument) {
+  // Null while the frame changes pages
+  const page = pageDocument.defaultView;
+  // Ctrl+P moves the cursor up on a Mac
+  const isPrintKey = event.key === 'p' && (/Mac/.test(navigator.platform) ? event.metaKey : event.ctrlKey);
+  if (page && page !== window && isPrintKey) {
+    event.preventDefault();
+    page.print();
+  }
+}
+
 // Whether the frame opens the destination of a `navigate` event of the first document
 export function opensInFrame(event, { currentUrl, hasFrame, isChatLoaded }) {
   const { destination, navigationType } = event;
