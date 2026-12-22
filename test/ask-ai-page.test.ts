@@ -50,7 +50,7 @@ describe('Page change with the Ask AI chat loaded', () => {
     expect(opens(hashLink)).toBe(false)
   })
 
-  test('sends a page chip for the open section to the frame, but not an address set by a script', () => {
+  test('sends a page chip for the open section to the frame, but not an address that a script sets', () => {
     const openSection = { ...hashLink, hashChange: false, navigationType: 'replace' }
     expect(opens({ ...openSection, info: 'ask-ai-open-url' }, { hasFrame: true })).toBe(true)
     expect(opens(openSection, { hasFrame: true })).toBe(false)

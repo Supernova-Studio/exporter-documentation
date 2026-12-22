@@ -33,7 +33,7 @@ export function openUrl(url) {
 export function printFramedPage(event, pageDocument) {
   // Null while the frame changes pages
   const page = pageDocument.defaultView;
-  // Ctrl+P moves the cursor up on a Mac
+  // On a Mac, Control+P moves the cursor up, and Cmd+P prints
   const isPrintKey = event.key === 'p' && (/Mac/.test(navigator.platform) ? event.metaKey : event.ctrlKey);
   if (page && page !== window && isPrintKey) {
     event.preventDefault();
@@ -41,7 +41,7 @@ export function printFramedPage(event, pageDocument) {
   }
 }
 
-// Whether the frame opens the destination of a `navigate` event of the first document
+// Whether a page change that starts in the first document opens in the frame
 export function opensInFrame(event, { currentUrl, hasFrame, isChatLoaded }) {
   const { destination, navigationType } = event;
   if (!event.canIntercept || event.downloadRequest !== null || event.formData) {
@@ -85,10 +85,10 @@ export function initPageFrame({ widget, isChatLoaded, onPage }) {
   // Differs from `shownPath` while the frame loads a page
   let openPath = shownPath;
   let isReadingVersion = false;
-  // The page that the reader left last. It can still load until the next one arrives
+  // The page that the reader has just left. It can still be loading until the next one arrives
   let leftDocument;
   let scrollYToRestore;
-  // Outlives `scrollYToRestore`, because `functionality.js` scrolls to a heading in a tab after a delay
+  // Kept after `scrollYToRestore` is cleared, because `functionality.js` scrolls to a heading in a tab after a delay
   let returnScrollY;
   let restoreTimer;
 
@@ -143,7 +143,7 @@ export function initPageFrame({ widget, isChatLoaded, onPage }) {
   }
 
   // After a reload, or Back from a page in the whole tab, the browser loads the address as a plain page and restores
-  // the scroll position of the first document, which is not the framed page's
+  // the scroll position of the document that held the chat, which is not the framed page's
   function keepScrollYForPlainPage() {
     try {
       const saved = JSON.parse(window.sessionStorage.getItem(SCROLL_KEY));
@@ -182,7 +182,7 @@ export function initPageFrame({ widget, isChatLoaded, onPage }) {
 
   function openWholeTab() {
     const url = window.location.href;
-    // `replace` with the hash of the open page would only scroll, so the address changes first
+    // `replace` with only a new hash scrolls instead of loading the page, so the path or query is changed first
     changeAddress('?');
     window.location.replace(url);
   }
@@ -193,7 +193,7 @@ export function initPageFrame({ widget, isChatLoaded, onPage }) {
         element.remove();
       }
     }
-    // The search that these keys open is gone
+    // The search that these keys open was removed with the first page
     window.hotkeys?.unbind();
     // The framed page has its own Google Analytics
     for (const entry of window.dataLayer ?? []) {
@@ -236,7 +236,7 @@ export function initPageFrame({ widget, isChatLoaded, onPage }) {
     onPage(page);
   }
 
-  // `page_head.pr` calls it, so that a link works while the scripts of its page still load
+  // `page_head.pr` calls this function, so that links work while the page's scripts still load
   function forwardLinks(page) {
     page.navigation.addEventListener('navigate', (event) => {
       if (
@@ -255,9 +255,9 @@ export function initPageFrame({ widget, isChatLoaded, onPage }) {
     });
   }
 
-  // Another version can come from an exporter whose pages can't open in the frame. Google Analytics would count
-  // such a page twice, in the frame and in the whole tab. The version's index page is published together with
-  // `docs.min.js`, so it tells, and Supernova counts no visit on it
+  // Another version can come from an exporter whose pages can't open in the frame. Trying such a page there first
+  // would count it twice in Google Analytics. So the version's index page is checked: the exporter that published
+  // the version wrote it too, and Supernova counts no visit to an index page
   async function canOpenVersion(version) {
     try {
       const html = await (await fetch(`/${version}`, { headers: { Accept: 'text/html' } })).text();
@@ -314,7 +314,8 @@ export function initPageFrame({ widget, isChatLoaded, onPage }) {
         frame.contentWindow.location.reload();
       }
       if (isOpenAlready) {
-        // The browser sends no event for the same hash, and `functionality.js` opens the tab that holds the heading
+        // The browser sends no event when the hash stays the same. `functionality.js` needs one to open the tab that
+        // holds the heading
         framed.defaultView.dispatchEvent(new Event('hashchange'));
       }
       return;
@@ -364,15 +365,15 @@ export function initPageFrame({ widget, isChatLoaded, onPage }) {
     }
   });
 
-  // Back and Forward between the entries of this document change only the address. That includes the entries from
-  // before a reload, when there is no frame yet
-  // `page_head.pr` calls it before customers' scripts get the event
+  // Back and Forward change only the address of the first document, so this function opens the page. After a reload,
+  // they can do so before there is a frame.
+  // `page_head.pr` calls this function before customers' scripts get the event
   window.askAiOnPopstate = (event) => {
     const { href, pathname } = window.location;
     if (!frame && pathname === shownPath.split('?')[0]) {
       return;
     }
-    // Trackers of the first page count a page on it
+    // Trackers of the first page count a page view on this event
     event.stopImmediatePropagation();
     setScrollYToRestore(navigation.currentEntry?.getState()?.scrollY);
     if (isShownPageOpen() && getPath(window.location) === shownPath) {

@@ -68,7 +68,7 @@ function initAskAi() {
     return;
   }
   if (isFramedPage()) {
-    // The document around this page has the widget. The empty element here keeps the cookie banner's rules working
+    // The widget is in the document around this page. This page keeps an empty element for the cookie banner's rules
     root.replaceChildren();
     announceFramedPage();
     return;
@@ -195,7 +195,7 @@ function initAskAi() {
   function checkConfig() {
     fetchAskAiConfig().then((config) => {
       if (config === null) {
-        // The chat can belong to another reader than the next answer names
+        // The reader can change before the next check, and the chat would still belong to the earlier one
         readerId ??= null;
         return;
       }

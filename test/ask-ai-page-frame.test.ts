@@ -129,7 +129,7 @@ describe('Page frame', () => {
     expect(outer.location.pathname).toBe('/latest/card')
   })
 
-  test('loads the page before again when the next page is already in the frame', () => {
+  test('loads the previous page again when the next page is already in the frame', () => {
     showButtonPage()
     follow('/latest/input')
     commit('/latest/input')
@@ -246,7 +246,7 @@ describe('Page frame', () => {
     follow('/latest/card')
     expect(entries[1].state).toEqual({ scrollY: 900 })
     expect(entries[2].state).toBeUndefined()
-    // Two quick Back presses: the address is the button page's again, but the frame has moved on
+    // Two quick Back presses: the address is `/latest/button` again, but the frame has moved on
     commit('/latest/input')
     entries = entries.slice(0, 2)
     index = 1
