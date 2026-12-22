@@ -88,16 +88,21 @@ export function initPageFrame({ widget, isChatLoaded, onPage }) {
   // The page that the reader left last. It can still load until the next one arrives
   let leftDocument;
   let scrollYToRestore;
+  // Outlives `scrollYToRestore`, because `functionality.js` scrolls to a heading in a tab after a delay
+  let returnScrollY;
+  let restoreTimer;
 
   function saveScrollY(isOpening) {
     // Undefined for a page of another site
     const page = shownDocument ? frame.contentDocument?.defaultView : window;
     const path = shownDocument ? page?.location.pathname : shownPath.split('?')[0];
+    const isLoading = openPath !== shownPath && (!shownDocument || isShownPageOpen());
     // While a page loads, the address is already that page's
-    if (path === window.location.pathname) {
-      navigation.updateCurrentEntry({ state: { scrollY: page.scrollY } });
+    if (!isLoading && path === window.location.pathname) {
+      const scrollY = scrollYToRestore ?? page.scrollY;
+      navigation.updateCurrentEntry({ state: { scrollY } });
       if (frame || isOpening) {
-        saveForPlainPage(page.scrollY);
+        saveForPlainPage(scrollY);
       }
     }
   }
@@ -120,6 +125,21 @@ export function initPageFrame({ widget, isChatLoaded, onPage }) {
     if (page.scrollY + 1 >= scrollYToRestore) {
       scrollYToRestore = undefined;
     }
+  }
+
+  function restoreAfterHeading(delay) {
+    if (window.location.hash) {
+      restoreTimer = setTimeout(() => {
+        scrollYToRestore = returnScrollY;
+        restoreScrollY();
+      }, delay);
+    }
+  }
+
+  function setScrollYToRestore(scrollY) {
+    clearTimeout(restoreTimer);
+    scrollYToRestore = scrollY;
+    returnScrollY = scrollY;
   }
 
   // After a reload, or Back from a page in the whole tab, the browser loads the address as a plain page and restores
@@ -202,9 +222,7 @@ export function initPageFrame({ widget, isChatLoaded, onPage }) {
     }
     restoreScrollY();
     for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown']) {
-      page.addEventListener(type, () => {
-        scrollYToRestore = undefined;
-      });
+      page.addEventListener(type, () => setScrollYToRestore(undefined));
     }
     if (!widget.contains(document.activeElement)) {
       page.focus();
@@ -285,11 +303,16 @@ export function initPageFrame({ widget, isChatLoaded, onPage }) {
     }
     if (frame) {
       const framed = frame.contentDocument;
-      if (framed && getPath(framed.location) !== openPath) {
+      const isSamePage = framed !== null && getPath(framed.location) === openPath;
+      if (framed && !isSamePage) {
         leftDocument = framed;
       }
       const isOpenAlready = framed?.location.href === url;
       frame.contentWindow.location.replace(url);
+      if (isSamePage && framed === leftDocument && url.includes('#')) {
+        // The hash alone would keep the page that the reader left, and the page that still loads
+        frame.contentWindow.location.reload();
+      }
       if (isOpenAlready) {
         // The browser sends no event for the same hash, and `functionality.js` opens the tab that holds the heading
         framed.defaultView.dispatchEvent(new Event('hashchange'));
@@ -307,6 +330,7 @@ export function initPageFrame({ widget, isChatLoaded, onPage }) {
       const loaded = frame.contentDocument;
       if (loaded && loaded === shownDocument) {
         restoreScrollY();
+        restoreAfterHeading(550);
       } else if (!isReadingVersion && loaded !== leftDocument && !loaded?.querySelector('[data-opens-in-frame]')) {
         openWholeTab();
       }
@@ -331,7 +355,7 @@ export function initPageFrame({ widget, isChatLoaded, onPage }) {
     });
     saveScrollY(isOpening);
     if (isOpening) {
-      scrollYToRestore = undefined;
+      setScrollYToRestore(undefined);
       event.intercept({
         focusReset: 'manual',
         scroll: 'manual',
@@ -350,23 +374,17 @@ export function initPageFrame({ widget, isChatLoaded, onPage }) {
     }
     // Trackers of the first page count a page on it
     event.stopImmediatePropagation();
-    scrollYToRestore = navigation.currentEntry?.getState()?.scrollY;
+    setScrollYToRestore(navigation.currentEntry?.getState()?.scrollY);
     if (isShownPageOpen() && getPath(window.location) === shownPath) {
       const page = frame.contentWindow;
       stopLoading();
       const isNewHash = page.location.hash !== window.location.hash;
       page.history.replaceState(null, '', href);
-      const scrollY = scrollYToRestore;
       restoreScrollY();
       if (isNewHash) {
-        // `functionality.js` opens the tab that holds the heading, and scrolls to the heading after 250 ms
+        // `functionality.js` opens the tab that holds the heading
         page.dispatchEvent(new Event('hashchange'));
-        setTimeout(() => {
-          if (page.document === shownDocument && window.location.href === href) {
-            scrollYToRestore = scrollY;
-            restoreScrollY();
-          }
-        }, 300);
+        restoreAfterHeading(300);
       }
     } else {
       open(href);

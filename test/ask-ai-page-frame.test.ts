@@ -5,12 +5,10 @@ const ORIGIN = 'https://docs.example.com'
 
 // One document in the frame, with the parts of its window that the module uses
 function createPage(path: string) {
-  const location = new URL(path, ORIGIN) as URL & { replace: (url: string) => void }
+  const location = new URL(path, ORIGIN) as any
   const page: any = Object.assign(new EventTarget(), {
     location,
     scrollY: 0,
-    height: 5000,
-    navigation: new EventTarget(),
     history: { replaceState: (_: unknown, __: string, url: string) => (location.href = new URL(url, location).href) },
     MutationObserver: class {
       observe() {}
@@ -18,7 +16,7 @@ function createPage(path: string) {
     stop: vi.fn(),
     focus() {},
     print: vi.fn(),
-    scrollTo: ({ top }: { top: number }) => (page.scrollY = Math.min(top, page.height)),
+    scrollTo: ({ top }: { top: number }) => (page.scrollY = top),
   })
   page.document = { title: path, location, defaultView: page, querySelector: () => ({}) }
   return page
@@ -33,6 +31,7 @@ let requested: string[]
 // Puts a page in the frame. It announces itself once its scripts have run
 function commit(path: string) {
   const page = createPage(path)
+  page.location.reload = vi.fn()
   page.location.replace = (url: string) => {
     const target = new URL(url, page.location)
     if (target.hash && target.href.split('#')[0] === page.location.href.split('#')[0]) {
@@ -101,12 +100,11 @@ beforeEach(() => {
     navigation,
     NavigateEvent: { prototype: { intercept() {} } },
     sessionStorage: { getItem: () => null, setItem() {} },
-    performance,
   })
   vi.stubGlobal('window', outer)
   frame = Object.assign(new EventTarget(), { classList: { add() {}, remove() {}, toggle() {} } })
   vi.stubGlobal('document', { createElement: () => frame, body: { children: [], append() {} } })
-  initPageFrame({ widget: { contains: () => false, dataset: {} }, isChatLoaded: () => true, onPage() {} })
+  initPageFrame({ widget: { contains: () => false }, isChatLoaded: () => true, onPage() {} })
 })
 
 afterEach(() => {
@@ -140,6 +138,18 @@ describe('Page frame', () => {
     expect(requested).toEqual(['/latest/button'])
   })
 
+  test('loads a page again when the reader goes back to it before its scripts have run', () => {
+    showButtonPage()
+    follow('/latest/input#usage')
+    const input = commit('/latest/input#usage')
+    follow('/latest/card')
+    back()
+    expect(input.location.reload).toHaveBeenCalledOnce()
+    commit('/latest/input#usage')
+    announce()
+    expect(document.title).toBe('/latest/input#usage')
+  })
+
   test('stops a page that still loads when the reader opens a section', () => {
     const button = showButtonPage()
     follow('/latest/input')
@@ -156,6 +166,44 @@ describe('Page frame', () => {
     back()
     vi.runAllTimers()
     expect(button.scrollY).toBe(900)
+  })
+
+  test('leaves the reader where they scroll right after Back', () => {
+    const button = showButtonPage()
+    follow('/latest/button#usage')
+    button.scrollY = 900
+    follow('/latest/button#code')
+    back()
+    button.dispatchEvent(new Event('wheel'))
+    button.scrollY = 1000
+    vi.runAllTimers()
+    expect(button.scrollY).toBe(1000)
+  })
+
+  test('restores the position after a loaded page scrolls to its heading', () => {
+    follow('/latest/button#usage')
+    commit('/latest/button#usage')
+    announce()
+    frame.contentWindow.scrollY = 900
+    follow('/latest/input')
+    commit('/latest/input')
+    announce()
+    back()
+    const button = commit('/latest/button#usage')
+    announce()
+    setTimeout(() => button.scrollTo({ top: 100 }), 500)
+    frame.dispatchEvent(new Event('load'))
+    vi.runAllTimers()
+    expect(button.scrollY).toBe(900)
+  })
+
+  test('saves no position for a page that differs from the shown one only in its query', () => {
+    follow('/latest/button?view=a')
+    commit('/latest/button?view=a').scrollY = 900
+    announce()
+    follow('/latest/button?view=b')
+    follow('/latest/card')
+    expect(entries[2].state).toBeUndefined()
   })
 
   test('opens the tab again for a chat link to the open section', () => {
@@ -180,6 +228,16 @@ describe('Page frame', () => {
     commit('/latest/input').scrollY = 1500
     follow('/latest/card')
     expect(entries[2].state).toEqual({ scrollY: 1500 })
+  })
+
+  test('keeps a saved position that is not restored yet', () => {
+    showButtonPage().scrollY = 900
+    follow('/latest/input')
+    commit('/latest/input')
+    back()
+    commit('/latest/button')
+    back()
+    expect(entries[1].state).toEqual({ scrollY: 900 })
   })
 
   test('saves no position while the page in the address still loads', () => {
