@@ -104,7 +104,7 @@ beforeEach(() => {
   vi.stubGlobal('window', outer)
   frame = Object.assign(new EventTarget(), { classList: { add() {}, remove() {}, toggle() {} } })
   vi.stubGlobal('document', { createElement: () => frame, body: { children: [], append() {} } })
-  initPageFrame({ widget: { contains: () => false }, isChatLoaded: () => true, onPage() {} })
+  initPageFrame({ widget: { contains: () => false, dataset: {} }, isChatLoaded: () => true, onPage() {} })
 })
 
 afterEach(() => {
@@ -231,6 +231,21 @@ describe('Page frame', () => {
     expect(entries[0].state).toEqual({ scrollY: 1500 })
   })
 
+  test('loads a page of another version once after Back and Forward', async () => {
+    const answers: (() => void)[] = []
+    vi.stubGlobal('fetch', () => new Promise((resolve) => answers.push(() => resolve({ text: async () => '' }))))
+    vi.stubGlobal('DOMParser', class { parseFromString = () => ({ querySelector: () => ({ dataset: {} }) }) })
+    showButtonPage()
+    follow('/v2/button')
+    back()
+    const opened = follow('/v2/button')
+    requested = []
+    answers.forEach((answer) => answer())
+    await opened
+    await Promise.resolve()
+    expect(requested).toEqual(['/v2/button'])
+  })
+
   test('saves the position of a page whose scripts have not run', () => {
     showButtonPage()
     follow('/latest/input')
@@ -266,7 +281,7 @@ describe('Page frame', () => {
 })
 
 describe('Print shortcut', () => {
-  const press = (keys: object) => ({ key: 'p', metaKey: false, ctrlKey: false, preventDefault: vi.fn(), ...keys })
+  const press = (keys: object) => ({ keyCode: 80, metaKey: false, ctrlKey: false, preventDefault: vi.fn(), ...keys })
 
   test('prints the framed page, and leaves Ctrl+P alone on a Mac', () => {
     vi.stubGlobal('navigator', { platform: 'MacIntel' })
@@ -277,12 +292,12 @@ describe('Print shortcut', () => {
     expect(page.print).toHaveBeenCalledOnce()
   })
 
-  test('prints the framed page with Caps Lock on, but not with Shift', () => {
+  test('prints the framed page on Ctrl+P, but not with Shift', () => {
     vi.stubGlobal('navigator', { platform: 'Win32' })
     const page = createPage('/latest/button')
-    printFramedPage(press({ key: 'P', ctrlKey: true, shiftKey: true }), page.document)
+    printFramedPage(press({ ctrlKey: true, shiftKey: true }), page.document)
     expect(page.print).not.toHaveBeenCalled()
-    printFramedPage(press({ key: 'P', ctrlKey: true }), page.document)
+    printFramedPage(press({ ctrlKey: true }), page.document)
     expect(page.print).toHaveBeenCalledOnce()
   })
 

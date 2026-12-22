@@ -21,7 +21,7 @@
   - page to iframe `token-error`: `reason` is `signed-out` (no docs session) or `unavailable`
   Messages to the iframe go to the agent's origin only, and the page keeps no copy of the token.
 */
-import { announceFramedPage, initPageFrame, isFramedPage, isLetterKey, openUrl, printFramedPage } from './ask-ai-page';
+import { announceFramedPage, initPageFrame, isFramedPage, openUrl, printFramedPage } from './ask-ai-page';
 import { fetchAskAiConfig, requestAskAiToken } from './ask-ai-token';
 
 const MESSAGE_SOURCE = 'supernova-docs-agent';
@@ -241,7 +241,7 @@ function initAskAi() {
 
   // Search opens from the widget's buttons too, although the search is in the framed page
   window.addEventListener('keydown', (event) => {
-    if (pageDocument !== document && (event.metaKey || event.ctrlKey) && isLetterKey(event, 'k')) {
+    if (pageDocument !== document && (event.metaKey || event.ctrlKey) && event.keyCode === 75 && !event.shiftKey) {
       event.preventDefault();
       pageDocument.dispatchEvent(new KeyboardEvent('keydown', event));
     }

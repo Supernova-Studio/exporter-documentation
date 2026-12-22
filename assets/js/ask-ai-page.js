@@ -29,26 +29,21 @@ export function openUrl(url) {
   }
 }
 
-// The key is `P` with Caps Lock on, and undefined when the browser fills in a form
-export function isLetterKey({ key, shiftKey }, letter) {
-  return key?.toLowerCase() === letter && !shiftKey;
-}
-
 // Printed from the first document, the framed page can lose half a line of text at a page break
 export function printFramedPage(event, pageDocument) {
   // Null while the frame changes pages
   const page = pageDocument.defaultView;
   // On a Mac, Control+P moves the cursor up, and Cmd+P prints
+  // `event.key` is `P` with Caps Lock on and `з` on a Russian keyboard, so the key code is compared
   const hasModifier = /Mac/.test(navigator.platform) ? event.metaKey : event.ctrlKey;
-  const isPrintKey = isLetterKey(event, 'p') && hasModifier;
+  const isPrintKey = event.keyCode === 80 && !event.shiftKey && hasModifier;
   if (page && page !== window && isPrintKey) {
     event.preventDefault();
     page.print();
   }
 }
 
-// Whether the frame opens the page of a `navigate` event on the first document. Links in the framed page are repeated
-// there by `forwardLinks`
+// Whether the frame opens the page of a `navigate` event on the first document
 export function opensInFrame(event, { currentUrl, hasFrame, isChatLoaded }) {
   const { destination, navigationType } = event;
   if (!event.canIntercept || event.downloadRequest !== null || event.formData) {
@@ -92,6 +87,8 @@ export function initPageFrame({ widget, isChatLoaded, onPage }) {
   // Differs from `shownPath` while the frame loads a page
   let openPath = shownPath;
   let isReadingVersion = false;
+  let isLeaving = false;
+  let openCount = 0;
   // The page that the reader has just left. It can still be loading until the next one arrives
   let leftDocument;
   let scrollYToRestore;
@@ -188,9 +185,14 @@ export function initPageFrame({ widget, isChatLoaded, onPage }) {
   }
 
   function openWholeTab() {
+    // A sign-in page can load twice in the frame
+    if (isLeaving) {
+      return;
+    }
+    isLeaving = true;
     const url = window.location.href;
-    // `replace` with the address of the tab only scrolls when it has a hash, so the query is changed first
-    changeAddress('?reload');
+    // `replace` with the address of the tab only scrolls when it has a hash, so the address changes first
+    changeAddress(getPath(window.location) === shownPath ? '?reload' : shownPath);
     window.location.replace(url);
   }
 
@@ -284,6 +286,7 @@ export function initPageFrame({ widget, isChatLoaded, onPage }) {
     if (openPath !== shownPath) {
       openPath = shownPath;
       isReadingVersion = false;
+      openCount++;
       frame?.contentWindow.stop();
     }
   }
@@ -294,11 +297,13 @@ export function initPageFrame({ widget, isChatLoaded, onPage }) {
       stopLoading();
     }
     openPath = path;
+    isLeaving = false;
+    const count = ++openCount;
     const version = getVersion(openPath);
     isReadingVersion = version !== getVersion(shownPath);
     if (isReadingVersion) {
       const canOpen = await canOpenVersion(version);
-      if (window.location.href !== url) {
+      if (count !== openCount) {
         // The reader has moved on
         return;
       }
