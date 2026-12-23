@@ -3,8 +3,7 @@
 ------------------------------- */
 
 $('.search').on('click', function(e) {
-    showSearch();
-    e.preventDefault();
+    showSearch(e);
 });
 
 $('.SNSearch').on('click', function(e) {
